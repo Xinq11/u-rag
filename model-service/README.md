@@ -2,6 +2,8 @@
 
 `u-rag-models` 用 GTE 把文本转成向量，用 BGE 给候选片段打分。模型服务只读取本地模型文件，无需访问业务数据库
 
+把服务根地址填入 SDK 的 `MODEL_URL`，例如 Compose 网络内的 `http://models:8001`。应用通过 [SDK](../sdk/README.md#查询已有知识库) 或 [HTTP 服务](../server/README.md) 查询知识库
+
 ## 独立运行
 
 使用 Docker 时，按[项目说明](../README.md)下载模型并启动 `models`。如需单独构建镜像，在 `model-service/` 目录执行 `docker build -t u-rag-models:dev .`。运行时把模型目录只读挂载到 `/models`

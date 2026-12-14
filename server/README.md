@@ -13,6 +13,19 @@ curl -fsS http://127.0.0.1:8090/health
 
 打开[接口文档](http://127.0.0.1:8090/docs)，点击 **Authorize**。在 `.env` 的 `RAG_IDENTITIES` 中选择一个用户，填入该用户对应的令牌。请勿把令牌写入日志或提交到仓库
 
+## 查询已有知识库
+
+把当前读者的令牌放在环境变量 `RAG_TOKEN` 中，把下面的 `KB_ID` 换成[建库时返回的 ID](../README.md#导入自己的文档)。读者需要同时拥有知识库和文档的访问权限
+
+```bash
+curl -fsS http://127.0.0.1:8090/search \
+  -H "Authorization: Bearer $RAG_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"kbs":["KB_ID"],"query":"工作多久能休年假？"}'
+```
+
+应用根据 [`status` 和 `evidence`](../docs/api.md#检索结果)决定能否引用原文回答
+
 ## 在 Python 环境启动
 
 配置[数据库、模型服务和原件目录](../sdk/README.md)。本地演示还需设置 `RAG_IDENTITIES`。在仓库根目录运行
