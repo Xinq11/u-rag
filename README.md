@@ -1,4 +1,4 @@
-# U-RAG · 通用知识检索引擎
+# U-RAG 1.0.0 · 通用知识检索引擎
 
 U-RAG（Universal RAG）为应用提供知识接入、增量同步和权限检索。应用提交文件、文本或数据源变更后，可以按用户权限检索原文，获得带文档版本、出处、位置和相关性分数的证据。
 
@@ -79,18 +79,6 @@ export MODEL_DIR="$PWD/.models"
 python -m urag_models.weights --download
 USE_LOCAL=1 python examples/embedded.py
 ```
-
-### 从 0.1 升级至 0.2
-
-原有数据库表、模型标识、HTTP 路径及 Compose 项目名和数据卷保持不变。保留原 `.env`、`.models` 和卷，按需重新构建镜像。Python 应用需更新安装路径和导入名。按名称配置日志的应用请将记录器名称改为 `urag`。
-
-| 旧导入 | 新导入 |
-|---|---|
-| `from evidentrag.sdk import RAG` | `from urag import RAG` |
-| `evidentrag.types` | `urag.types`，常用类型也从 `urag` 导出 |
-| `evidentrag.runtime.Remote` | `urag.inference.Remote` |
-| `evidentrag.local`、`evidentrag.weights` | `urag_models.local`、`urag_models.weights` |
-| `evidentrag.api` | `urag_server.api` |
 
 ## 接口速查
 

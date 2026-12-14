@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "u-rag-models"
-version = "0.2.0"
+version = "1.0.0"
 description = "GTE embedding and BGE reranking for local or shared inference"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -34,7 +34,7 @@ async def lifespan(app):
         yield
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="U-RAG Models", version="1.0.0", lifespan=lifespan)
 
 
 @app.exception_handler(Busy)

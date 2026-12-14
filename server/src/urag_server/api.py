@@ -311,7 +311,7 @@ def create_app(sdk=None, *, identities=None, authenticate=None, connectors=None)
 
     app = FastAPI(
         title="U-RAG",
-        version="0.2.0",
+        version="1.0.0",
         lifespan=lifespan,
         responses={
             n: {"model": Failure}
