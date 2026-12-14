@@ -10,13 +10,17 @@ import httpx
 
 from urag.inference import Inference, Remote
 from urag.runtime import Stats
-from urag.types import Error, Options
+from urag.types import BGE, BGE_INT8, Error, Options
 from urag_models import weights
+from urag_models.local import Engine
 from urag_models.sidecar import app
 
 
 class StubEngine:
     device = "cpu"
+
+    def __init__(self, reranker):
+        self.reranker = reranker
 
     def infer(self, texts, query=None):
         if "error" in texts:
@@ -27,6 +31,33 @@ class StubEngine:
 
 
 class ModelInterfaces(unittest.IsolatedAsyncioTestCase):
+    async def test_quantized_service_has_a_separate_wire_identity(self):
+        self.assertEqual(BGE_INT8, weights.BGE_INT8)
+        with (
+            patch("urag_models.local.Engine", StubEngine),
+            patch.dict(os.environ, {"MODEL_RERANKER": BGE_INT8, "MODEL_TOKEN": ""}),
+        ):
+            async with app.router.lifespan_context(app):
+                remote = Remote()
+                await remote.close()
+                async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app), base_url="http://models"
+                ) as client:
+                    remote.client = client
+                    self.assertEqual((await remote.health())["reranker"], BGE_INT8)
+                    self.assertEqual(await remote.rerank("问题", ["甲"]), [0.001])
+                    remote.reranker = BGE
+                    with self.assertRaisesRegex(Error, "model_mismatch"):
+                        await remote.health()
+                    with self.assertRaisesRegex(Error, "model_mismatch"):
+                        await remote.rerank("问题", ["甲"])
+
+    def test_reject_invalid_backend_before_loading_weights(self):
+        with self.assertRaisesRegex(ValueError, "MODEL_RERANKER"):
+            Engine("unknown")
+        with patch.dict(os.environ, {"DEVICE": "cuda"}), self.assertRaisesRegex(ValueError, "cpu"):
+            Engine(BGE_INT8)
+
     async def test_http_identity_order_health_and_failure(self):
         token = secrets.token_hex(16)
         with (

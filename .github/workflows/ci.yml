@@ -55,10 +55,12 @@ jobs:
           from importlib.util import find_spec
           from urag import RAG
           assert (files("urag") / "schema.sql").is_file()
-          assert not any(map(find_spec, ("urag_models", "urag_server", "torch", "transformers", "fastapi", "uvicorn")))
+          excluded = ("urag_models", "urag_server", "torch", "transformers", "onnx", "onnxruntime", "fastapi", "uvicorn")
+          assert not any(map(find_spec, excluded))
           PY
       - run: python examples/configure.py && docker compose config --quiet
       - run: docker compose -f compose.yaml -f compose.gpu.yaml config --quiet
+      - run: docker compose -f compose.yaml -f compose.int8.yaml --profile test config --quiet
       - uses: actions/upload-artifact@v4
         with: {name: python-dist, path: dist/}
   compose-acceptance:

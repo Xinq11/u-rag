@@ -6,7 +6,7 @@ import os
 import time
 from contextlib import suppress
 
-from .weights import BGE, GTE, HOME, prepare
+from .weights import BGE, BGE_INT8, GTE, HOME, prepare
 
 
 class Busy(Exception):
@@ -14,7 +14,11 @@ class Busy(Exception):
 
 
 class Engine:
-    def __init__(self):
+    def __init__(self, reranker=BGE):
+        if reranker not in (BGE, BGE_INT8):
+            raise ValueError("unsupported MODEL_RERANKER")
+        if reranker == BGE_INT8 and os.getenv("DEVICE", "cpu") != "cpu":
+            raise ValueError("ONNX INT8 requires DEVICE=cpu")
         prepare()
         import torch
         from transformers import AutoModel, AutoModelForSequenceClassification, AutoTokenizer
@@ -38,6 +42,10 @@ class Engine:
             model.eval().to(self.device)
             if self.device.startswith("cuda"):
                 model.half()
+            if name == "bge" and reranker == BGE_INT8:
+                from .int8 import Int8Reranker
+
+                model = Int8Reranker(model)
             self.models[name] = tokenizer, model
         if len(self.infer(["预热"])[0]) != 768 or len(self.infer(["预热"], "测试")) != 1:
             raise RuntimeError("warmup_failed")
@@ -83,8 +91,11 @@ class Local:
     reranker = BGE
     dimension = 768
 
+    def __init__(self):
+        self.reranker = os.getenv("MODEL_RERANKER") or BGE
+
     async def __aenter__(self):
-        engine = await asyncio.to_thread(Engine)
+        engine = await asyncio.to_thread(Engine, self.reranker)
         self.queue: asyncio.PriorityQueue[
             tuple[float, int, asyncio.Future, tuple[list[str], str | None]]
         ] = asyncio.PriorityQueue(maxsize=max(1, int(os.getenv("MODEL_QUEUE", "64"))))
@@ -104,7 +115,7 @@ class Local:
     async def health(self):
         return {
             "embedding": GTE,
-            "reranker": BGE,
+            "reranker": self.reranker,
             "dimension": 768,
             "ready": not self.task.done(),
             "queued": self.queue.qsize(),

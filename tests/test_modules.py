@@ -34,7 +34,7 @@ class ModuleBoundaries(unittest.TestCase):
         self.assertEqual(Local.dimension, 768)
 
     def test_import_boundaries(self):
-        inference = {"torch", "transformers", "urag_models"}
+        inference = {"torch", "transformers", "onnx", "onnxruntime", "urag_models"}
         forbidden = {
             "urag": inference | {"fastapi", "uvicorn", "urag_server"},
             "urag_models": {"urag", "urag_server", "psycopg", "psycopg_pool", "redis"},

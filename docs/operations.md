@@ -135,6 +135,22 @@ CPU 默认 `TORCH_THREADS=4`。启用 CUDA 和 FP16 需要 NVIDIA 驱动、GPU �
 docker compose -f compose.yaml -f compose.gpu.yaml up -d --build --wait
 ```
 
+### CPU 精排加速
+
+两个开关都默认关闭，可以分别试用。先用自己的问题核对[耗时和召回率](verification.md#cpu-精排对比)，尤其要看需要多份资料的问题
+
+**INT8** 只改 BGE 精排，GTE 向量不变，无需重建索引。准备好原模型后运行
+
+```bash
+docker compose -f compose.yaml -f compose.int8.yaml up -d --build --wait db models
+```
+
+后续 Compose 命令沿用这两个文件。使用 HTTP 服务时在命令末尾加上 `api`。在 Compose 外运行的 SDK 需设置 `MODEL_RERANKER=bge-v2-m3-d9e3e081-v1-ort-int8-v1`，与服务端保持一致
+
+模型服务每次启动都会在临时目录分批转换权重，启动更慢，模型目录仍可只读挂载。仅支持 CPU。用 Python 部署时给模型服务安装 `./model-service[inference,http,int8]`，设置同样的 `MODEL_RERANKER`。SDK 无需安装推理依赖
+
+**自适应精排** 在 SDK 中用 `RAG(options=Options(adaptive_rerank=True))` 开启，HTTP 服务可设置 `RAG_OPTIONS='{"adaptive_rerank":true}'`。当关键词和向量检索的首选一致、融合得分足够高时，保留前两条和其他高分候选。精排最高分低于 0.5 或查询阈值时，重新核验权限，再对全部可见候选打分。即使首条得分高，也可能漏掉其他相关片段
+
 ### 接入其他模型
 
 兼容的 HTTP 服务需实现以下接口，按输入顺序返回相同数量的结果。避免在访问日志中记录请求内容
@@ -168,6 +184,7 @@ HTTP 服务读取 `RAG_OPTIONS` 中的 JSON，SDK 可直接传 [Options](../sdk/
 | retries / tick / embed_batch | 失败重试 2 次，调度与空闲队列轮询 0.5 秒，入库请求最多 32 条 |
 | cache_size / cache_ttl | 512 项，300 秒，设容量为 0 关闭进程缓存和请求合并 |
 | result_cache / score_cache / pair_cache / vector_reuse | 结果、精排整批、BGE 逐对分数和入库向量复用，默认均开启 |
+| adaptive_rerank | 默认关闭，仅用于内置 GTE 和 BGE，分数阈值低于 0.35 时保留全部候选 |
 | tmp_hours / log_file / log_days | 临时文件 24 小时，默认标准输出，启用文件日志后保留 7 次每日轮转 |
 
 ## 索引与缓存
@@ -195,9 +212,9 @@ HNSW 按严格顺序迭代扫描。用户可见的候选数少于 `recall` 时�
 | 查询向量 | 租户、模型和问题 |
 | 整批精排分数 `score_cache` | 租户、知识库、模型、问题，以及候选文本和顺序 |
 | 单条精排分数 `pair_cache` | 租户、知识库、模型、问题和该条候选文本 |
-| 检索结果 `result_cache` | 身份、部门、授权版本、知识库版本和查询参数 |
+| 检索结果 `result_cache` | 身份、部门、授权版本、知识库版本、模型、精排策略和查询参数 |
 
-整批未命中时，内置 BGE 可在当前进程复用单条分数，仅计算其余候选。每个分数占一个缓存条目。容量不足可关掉 `pair_cache`。关闭 `score_cache` 也会关闭单条复用。外部模型应使用自己的版本标识，按整批输入打分
+整批未命中时，原版 BGE 可在当前进程复用单条分数，仅计算其余候选。每个分数占一个缓存条目。关闭 `pair_cache` 或 `score_cache` 可停用单条复用。INT8 的分数受同批其他候选影响，只复用整批分数。外部模型应使用自己的版本标识，按整批输入打分
 
 命中结果缓存后，SDK 仍会查数据库核对权限和版本。精排前如果候选发生变化，只对仍可见的片段打分，不把这次分数写回原缓存。模型错误和降级结果也不会写入正常结果缓存
 

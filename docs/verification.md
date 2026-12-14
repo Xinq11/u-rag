@@ -2,7 +2,7 @@
 
 2026 年 12 月 13 至 14 日，在 Docker Desktop 的 Linux arm64 容器中用公开样例测试。测试库和性能评测库分开，未连接客户生产系统
 
-- 源码和安装包分别通过了 86 项测试。源码的语句和分支合计覆盖率为 86.53%
+- 源码和安装包分别通过了 93 项测试。源码的语句和分支合计覆盖率为 85.59%
 - 只看有答案的问题，混合检索加精排在前 3 条结果中找全原文的比例为基础集 15/15、加难集 10/14
 - 1,024 份文档、单并发时，每次清空 SDK 缓存的查询耗时中位数为 940.34 ms。重复问题命中结果缓存时为 0.56 ms
 
@@ -34,6 +34,7 @@
 | 回归检查 | 覆盖内容 |
 |---|---|
 | [模块边界](../tests/test_modules.py) | 三份安装清单与两个服务的 OpenAPI 版本一致性、公共导入、SDK 与推理服务的模型标识和维度、各模块的依赖方向 |
+| [自适应精排](../tests/test_rerank.py) | 候选筛选、低分回退、两轮之间撤权、模型故障降级、缓存按模型和策略隔离 |
 | [版本与发布](../tests/test_core.py) | 重复提交、乱序、同版本撤回、失败重试、重建失败保留旧索引、向量维度原子切换 |
 | [同步](../tests/test_sync.py)与[重启](../tests/test_restart.py) | 手动、Cron 和 Webhook 同时触发，分页异常不推进游标。首批 32 份发布后强制终止进程，恢复时仅补 1 份，共 33 个版本 |
 | [并发修改权限](../tests/test_races.py)与[缓存](../tests/test_cache.py) | 读取缓存及发送精排前再次核验授权，撤权、删除、停用后旧结果不可见。检查 Redis 故障、跨进程失效和 20 个相同并发请求合并 |
@@ -65,6 +66,25 @@
 前三项只统计有答案的问题。Recall@3 衡量前三条找回了多少应有来源，按题取平均。MRR@3 取首个正确排名的倒数再求平均。nDCG@3 用二元相关性和 log₂(rank+1) 折损。不同检索模式的[分数含义](api.md#位置与分数)不同，建议用自己的样本校准阈值
 
 ## 查询耗时
+
+### CPU 精排对比
+
+[评测脚本](../bench/rerank.py)用 20 道基础题、20 道加难题和 12 道补充题，交替切换完整精排和自适应精排。模型预热后关闭 SDK 缓存，单并发，每种配置各查 52 次。耗时包含向量计算、数据库检索和模型服务调用，未计入模型加载和文档导入。详见[逐题耗时和来源](results/rerank.json)和[启用方法](operations.md#cpu-精排加速)
+
+| 文档数 | BGE 精排 | 平均 ms | P50 ms | P95 ms | 实际打分对数 | 回退次数 |
+|---:|---|---:|---:|---:|---:|---:|
+| 16 | FP32 完整 | 1013.9 | 1061.94 | 1526.23 | 276 | 0 |
+| 16 | FP32 自适应 | 708.42 | 639.37 | 1305.77 | 204 | 6 |
+| 16 | INT8 完整 | 361.88 | 359.27 | 632.07 | 276 | 0 |
+| 16 | INT8 自适应 | 250.9 | 221.39 | 472.1 | 204 | 6 |
+| 1,024 | FP32 完整 | 854.72 | 857.4 | 1428.5 | 276 | 0 |
+| 1,024 | FP32 自适应 | 618.17 | 547.64 | 1246.08 | 205 | 6 |
+| 1,024 | INT8 完整 | 307.29 | 307.1 | 486.31 | 276 | 0 |
+| 1,024 | INT8 自适应 | 231.54 | 201.79 | 423.36 | 201 | 6 |
+
+37 道有答案的问题中，各组都找全了 31 道的原文，平均 Recall@3 为 87.84%。15 道无答案的问题中，原版误报 3 道，INT8 误报 2 道。INT8 没把上海的住宿标准当成北京的标准，仍然误报了杭州的标准和电子合同保存年限
+
+测试使用 4 个 CPU 线程。INT8 由 ONNX Runtime 1.22.1 执行 BGE 编码器的动态量化，词嵌入和分类层保持 FP32。扩充到 1,024 份文档时添加的主要是短文本。补充题参与了回退规则的调整，结果只反映这批样例
 
 ### 关闭缓存
 
@@ -183,6 +203,18 @@ docker compose -p ragtest run --rm --no-deps -T check ruff check --no-cache sdk/
 docker compose -p ragtest run --rm --no-deps -T check ruff format --check --no-cache sdk/src model-service/src server/src tests bench examples deploy
 docker compose -p ragtest run --rm --no-deps -T check mypy --cache-dir=/tmp/mypy --ignore-missing-imports --check-untyped-defs sdk/src model-service/src server/src examples bench deploy
 docker compose -p ragtest stop db redis
+```
+
+### 复测 CPU 精排
+
+先测原版，再测 INT8。每条评测命令都比较完整精排和自适应精排。小库测试把两处 `1024` 改为 `16`
+
+```bash
+docker compose -p rageval up -d --build --wait db models
+docker compose -p rageval run --rm --build --no-deps -T check python -m bench.rerank --size 1024
+docker compose -p rageval -f compose.yaml -f compose.int8.yaml up -d --build --wait db models
+docker compose -p rageval -f compose.yaml -f compose.int8.yaml run --rm --no-deps -T check python -m bench.rerank --size 1024
+docker compose -p rageval stop
 ```
 
 ### 性能测试

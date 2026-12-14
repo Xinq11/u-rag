@@ -1,0 +1,227 @@
+{
+  "script": "python -m bench.rerank --size <size>",
+  "device": "linux/arm64 CPU",
+  "threads": 4,
+  "cache_size": 0,
+  "concurrency": 1,
+  "k": 3,
+  "min_score": 0.35,
+  "embedding": "gte-zh-cls-1ee1866e-v1",
+  "order": [
+    "standard (20)",
+    "challenge (20)",
+    "probes (12)"
+  ],
+  "answerable": 37,
+  "unanswerable": 15,
+  "runs": [
+    {
+      "size": 16,
+      "reranker": "bge-v2-m3-d9e3e081-v1",
+      "full": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 1061.94,
+          "p95": 1526.23,
+          "p99": 2231.49,
+          "mean": 1013.9
+        },
+        "pairs": 276,
+        "pruned": 0,
+        "expanded": 0,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.2
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 3,
+        "ms": [1472.01, 1262.71, 914.68, 953.58, 1254.05, 189.06, 288.3, 1586.87, 999.94, 1268.8, 1177.91, 1264.75, 1061.94, 1138.03, 1348.41, 1125.24, 1080.74, 820.29, 1017.99, 1230.77, 1271.01, 1046.4, 679.2, 1143.42, 2231.49, 1366.97, 1332.0, 218.61, 267.39, 690.32, 1318.76, 1526.23, 986.7, 1044.6, 28.12, 829.26, 795.03, 974.69, 1039.96, 1186.95, 1330.97, 1275.67, 1246.9, 1229.28, 621.33, 1018.88, 167.2, 1480.53, 653.02, 1011.9, 1219.65, 34.09],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], ["stay"], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      },
+      "adaptive": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 639.37,
+          "p95": 1305.77,
+          "p99": 1479.42,
+          "mean": 708.42
+        },
+        "pairs": 204,
+        "pruned": 86,
+        "expanded": 6,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.2
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 3,
+        "ms": [621.2, 1157.81, 979.22, 1161.03, 1108.48, 195.8, 249.2, 657.91, 203.5, 240.62, 488.01, 397.73, 243.5, 197.19, 639.37, 1101.62, 1109.31, 796.59, 997.56, 1248.82, 1285.27, 212.61, 1479.42, 581.14, 523.35, 538.48, 493.27, 209.22, 277.28, 381.31, 1380.97, 358.98, 226.21, 657.72, 24.64, 1090.8, 796.5, 971.46, 1195.51, 1045.48, 1279.02, 456.1, 480.69, 449.13, 956.35, 1305.77, 132.24, 688.55, 935.33, 1246.87, 1287.65, 95.91],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], ["stay"], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      }
+    },
+    {
+      "size": 16,
+      "reranker": "bge-v2-m3-d9e3e081-v1-ort-int8-v1",
+      "full": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 359.27,
+          "p95": 632.07,
+          "p99": 1293.43,
+          "mean": 361.88
+        },
+        "pairs": 276,
+        "pruned": 0,
+        "expanded": 0,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.13333
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 2,
+        "ms": [439.22, 428.95, 354.13, 384.16, 469.54, 104.47, 58.4, 372.11, 397.62, 632.07, 498.4, 359.82, 429.46, 348.29, 433.46, 1293.43, 442.1, 292.75, 390.24, 420.72, 432.94, 323.47, 259.54, 332.54, 443.2, 433.98, 441.48, 81.92, 117.97, 251.16, 428.82, 369.34, 296.23, 350.35, 24.88, 283.64, 280.74, 336.59, 359.27, 342.08, 414.1, 359.06, 321.05, 704.74, 265.75, 407.8, 115.45, 482.29, 236.93, 351.99, 394.97, 24.06],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], [], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      },
+      "adaptive": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 221.39,
+          "p95": 472.1,
+          "p99": 576.8,
+          "mean": 250.9
+        },
+        "pairs": 204,
+        "pruned": 86,
+        "expanded": 6,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.13333
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 2,
+        "ms": [221.39, 393.08, 483.67, 363.15, 339.68, 69.78, 54.48, 172.63, 133.15, 128.58, 184.39, 98.03, 105.52, 87.97, 332.76, 472.1, 419.94, 330.78, 356.0, 456.09, 438.44, 89.0, 270.6, 100.98, 210.05, 195.22, 197.45, 96.39, 109.84, 150.26, 416.48, 89.46, 91.13, 241.33, 23.8, 395.34, 320.4, 382.51, 437.37, 360.46, 400.8, 99.65, 115.04, 149.08, 405.74, 576.8, 76.83, 259.45, 287.74, 435.25, 396.72, 23.9],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], [], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      }
+    },
+    {
+      "size": 1024,
+      "reranker": "bge-v2-m3-d9e3e081-v1",
+      "full": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 857.4,
+          "p95": 1428.5,
+          "p99": 1972.48,
+          "mean": 854.72
+        },
+        "pairs": 276,
+        "pruned": 0,
+        "expanded": 0,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.2
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 3,
+        "ms": [1284.52, 1690.03, 1303.54, 513.53, 996.28, 159.82, 148.99, 1180.6, 577.01, 1247.9, 1091.89, 924.67, 653.04, 857.4, 1322.11, 658.33, 1145.65, 618.82, 763.3, 1063.72, 1281.5, 993.29, 682.67, 1067.3, 1206.99, 1300.31, 1428.5, 191.65, 253.96, 642.96, 606.36, 845.89, 855.42, 1050.28, 25.56, 851.86, 804.2, 1231.24, 1972.48, 543.2, 604.48, 874.0, 969.17, 1082.53, 583.27, 561.31, 142.23, 1002.74, 597.69, 1076.23, 864.53, 50.39],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], ["stay"], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      },
+      "adaptive": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 547.64,
+          "p95": 1246.08,
+          "p99": 2837.4,
+          "mean": 618.17
+        },
+        "pairs": 205,
+        "pruned": 84,
+        "expanded": 6,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.2
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 3,
+        "ms": [755.66, 2837.4, 1018.7, 545.9, 985.6, 167.93, 134.19, 560.71, 340.44, 268.78, 374.99, 212.06, 224.57, 224.44, 683.69, 725.44, 1090.92, 611.06, 747.87, 971.35, 1246.08, 213.69, 660.03, 251.81, 577.95, 547.64, 519.64, 163.48, 240.94, 385.79, 614.92, 210.91, 441.59, 1057.05, 25.32, 1029.32, 771.11, 963.12, 1260.68, 542.58, 544.39, 234.03, 301.34, 379.06, 913.75, 762.92, 129.32, 678.08, 835.54, 1178.58, 931.26, 51.19],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], ["stay"], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      }
+    },
+    {
+      "size": 1024,
+      "reranker": "bge-v2-m3-d9e3e081-v1-ort-int8-v1",
+      "full": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 307.1,
+          "p95": 486.31,
+          "p99": 1390.66,
+          "mean": 307.29
+        },
+        "pairs": 276,
+        "pruned": 0,
+        "expanded": 0,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.13333
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 2,
+        "ms": [1390.66, 452.88, 339.34, 191.6, 348.9, 63.81, 56.43, 378.95, 202.64, 437.37, 426.33, 324.86, 220.91, 307.46, 438.11, 210.92, 371.86, 213.66, 318.85, 334.92, 432.69, 273.11, 239.5, 514.25, 292.78, 486.31, 420.44, 110.53, 163.43, 264.21, 256.34, 311.23, 223.26, 363.01, 25.72, 307.1, 289.24, 357.63, 379.43, 205.57, 221.62, 368.27, 385.58, 378.29, 265.86, 205.62, 60.01, 366.66, 211.96, 329.23, 207.18, 32.34],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], [], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      },
+      "adaptive": {
+        "queries": 52,
+        "latency_ms": {
+          "p50": 201.79,
+          "p95": 423.36,
+          "p99": 1466.77,
+          "mean": 231.54
+        },
+        "pairs": 201,
+        "pruned": 88,
+        "expanded": 6,
+        "metrics": {
+          "recall": 0.87838,
+          "precision": 0.86486,
+          "all_sources": 0.83784,
+          "mrr": 0.91892,
+          "ndcg": 0.88755,
+          "false_positive": 0.13333
+        },
+        "all_sources_count": 31,
+        "false_positive_count": 2,
+        "ms": [1466.77, 383.29, 330.29, 208.44, 348.24, 76.55, 53.91, 179.9, 129.1, 112.41, 149.41, 92.84, 92.96, 89.17, 230.78, 233.95, 368.27, 216.75, 288.51, 338.82, 423.36, 90.35, 226.11, 127.64, 166.99, 184.73, 171.6, 74.78, 116.36, 227.59, 410.96, 134.83, 95.89, 301.9, 24.75, 368.11, 279.13, 90.64, 445.7, 206.06, 201.79, 123.6, 138.84, 158.65, 336.0, 268.44, 59.51, 229.2, 283.19, 403.35, 213.28, 66.6],
+        "sources": [["stay"], ["leave"], ["return"], ["dining"], ["library"], ["device"], ["device2"], ["access"], ["archive"], ["courier", "archive"], ["travel", "city"], ["price", "price"], ["price", "price"], ["rooms", "rooms"], ["train"], [], [], [], [], [], [], ["archive"], [], ["leave"], ["dining"], ["access"], ["access"], ["device"], ["device2", "device"], ["stay"], ["courier"], ["rooms", "rooms"], ["price"], ["train"], [], [], [], ["archive"], [], [], ["library"], ["return"], ["parking"], ["rooms"], ["stay"], [], ["device2"], ["train"], ["stay"], [], [], []]
+      }
+    }
+  ]
+}

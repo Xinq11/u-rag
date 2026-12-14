@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from .local import Busy, Local
-from .weights import BGE, GTE
+from .weights import GTE
 
 Text = Annotated[str, StringConstraints(min_length=1, max_length=4096)]
 Batch = Annotated[list[Text], Field(min_length=1, max_length=128)]
@@ -81,4 +81,7 @@ async def embed(body: Encode):
 
 @app.post("/rerank")
 async def rerank(body: Rank):
-    return {"model": BGE, "scores": await app.state.model.rerank(body.query, body.texts)}
+    return {
+        "model": app.state.model.reranker,
+        "scores": await app.state.model.rerank(body.query, body.texts),
+    }

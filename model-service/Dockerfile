@@ -2,6 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HF_HOME=/tmp/hf HF_HUB_OFFLINE=1
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
+ARG WITH_INT8=0
 COPY pyproject.toml ./
 RUN --mount=type=cache,target=/root/.cache/pip python - <<'PY'
 import os, subprocess, sys, tomllib
@@ -10,6 +11,8 @@ extras = spec["project"]["optional-dependencies"]
 deps = extras["inference"]
 torch = next(req for req in deps if req.startswith("torch=="))
 deps.remove(torch)
+if os.environ["WITH_INT8"] == "1":
+    deps.extend(extras["int8"])
 pip = [sys.executable, "-m", "pip", "install"]
 subprocess.check_call([*pip, torch, "--index-url", os.environ["TORCH_INDEX"]])
 subprocess.check_call([*pip, *deps, *extras["http"], *spec["build-system"]["requires"]])

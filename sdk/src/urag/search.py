@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .parser import identifiers, tokens
 from .runtime import dump, one, rows
-from .types import BGE, Error, Retrieval
+from .types import BGE, BGE_INT8, GTE, Error, Retrieval
 
 AUTH = """
  JOIN er_doc d ON d.id=e.doc AND d.active=e.id
@@ -64,6 +64,24 @@ def fuse(streams, config):
             if len(selected) >= config.rerank:
                 return selected
     return selected
+
+
+def shortlist(hits, sparse, dense, model, threshold):
+    """Experimental pruning only for the built-in models and confident agreement."""
+    if (
+        len(hits) <= 2
+        or model.embedding != GTE
+        or model.reranker not in (BGE, BGE_INT8)
+        or threshold < 0.35
+        or not sparse
+        or not dense
+        or sparse[0]["id"] != dense[0]["id"]
+        or hits[0].row["id"] != sparse[0]["id"]
+        or hits[0].score < 0.5
+    ):
+        return hits
+    # Keep the two leaders and any other strong lexical or semantic matches.
+    return hits[:2] + [h for h in hits[2:] if h.score >= 0.35]
 
 
 def excerpts(hits, records, config, query, kb, score_kind):
@@ -248,6 +266,58 @@ class Search:
                     found = await rows(c, exact, params)
             return sorted(found, key=lambda row: (-row["score"], row["id"]))
 
+    async def score(self, hits, texts, model, query, p):
+        batch = [texts[h.row["id"]] for h in hits]
+        candidate_ids = [h.row["id"] for h in hits]
+
+        async def visible_ids():
+            visible = await self.db.read(
+                "SELECT x.id FROM er_chunk x " + VISIBLE + " AND x.id=ANY(%(ids)s)",
+                dict(p, ids=candidate_ids),
+            )
+            return {r["id"] for r in visible}
+
+        identity = [p["tenant"], p["kb"], model.reranker, query]
+
+        async def predict(inputs):
+            self.stats.counts["rerank_pairs"] += len(inputs)
+            return await self.sdk.inference.call(model, inputs, query)
+
+        async def rank():
+            # Authorization may change during an async cache miss. A partial
+            # batch cannot be cached under the original ordered text key.
+            if len(await visible_ids()) != len(candidate_ids):
+                return None
+            opts = self.sdk.options
+            # INT8 activation scales depend on the batch. Only the original BGE
+            # backend can reuse scores across different candidate lists.
+            if (
+                model.reranker == BGE
+                and self.sdk.cache.capacity
+                and opts.score_cache
+                and opts.pair_cache
+            ):
+                return await self.sdk.cache.score_pairs(identity, batch, predict)
+            return await predict(batch)
+
+        scores = await self.sdk.cache.compute(
+            "score",
+            [*identity, batch],
+            rank,
+            retain=self.sdk.options.score_cache,
+        )
+        if scores is None:
+            # Other waiters may have different grants. Each rechecks its own
+            # candidates before dispatching the surviving subset directly.
+            self.stats.counts["candidate_refresh"] += 1
+            live = await visible_ids()
+            hits = [h for h in hits if h.row["id"] in live]
+            if not hits:
+                return [], []
+            surviving = [texts[h.row["id"]] for h in hits]
+            scores = await predict(surviving)
+        return hits, scores
+
     async def group(self, actor, q, k):
         conf = Retrieval.model_validate(k["config"])
         p = dict(
@@ -290,6 +360,7 @@ class Search:
                     r["score"] = (r["score"] - 0.30) / 0.70
             hits = fuse((sparse, dense), conf)
         kind = {"keyword": "sqrt_coverage", "vector": "cosine"}.get(q.mode, "rrf_confidence")
+        threshold = conf.min_score if q.min_score is None else q.min_score
         if hits and q.mode == "rerank" and model:
             # Re-authorize immediately before dispatch. Only these texts may reach the model.
             allowed = await self.db.read(
@@ -299,63 +370,25 @@ class Search:
             texts = {r["id"]: r["title"][:64] + "\n" + r["body"][:4031] for r in allowed}
             hits = [h for h in hits if h.row["id"] in texts]
             if hits:
+                selected = hits
+                if self.sdk.options.adaptive_rerank:
+                    selected = shortlist(hits, sparse, dense, model, threshold)
                 try:
-                    batch = [texts[h.row["id"]] for h in hits]
-
-                    candidate_ids = [h.row["id"] for h in hits]
-
-                    async def visible_ids():
-                        visible = await self.db.read(
-                            "SELECT x.id FROM er_chunk x " + VISIBLE + " AND x.id=ANY(%(ids)s)",
-                            dict(p, ids=candidate_ids),
-                        )
-                        return {r["id"] for r in visible}
-
-                    identity = [actor.tenant, k["id"], model.reranker, q.query]
-
-                    async def predict(inputs):
-                        return await self.sdk.inference.call(model, inputs, q.query)
-
-                    async def rank():
-                        # Authorization may change during an async cache miss. A partial
-                        # batch cannot be cached under the original ordered text key.
-                        if len(await visible_ids()) != len(candidate_ids):
-                            return None
-                        opts = self.sdk.options
-                        # BGE assigns an independent sigmoid score to each pair. External
-                        # listwise rerankers must always see the complete candidate list.
-                        if (
-                            model.reranker == BGE
-                            and self.sdk.cache.capacity
-                            and opts.score_cache
-                            and opts.pair_cache
-                        ):
-                            return await self.sdk.cache.score_pairs(identity, batch, predict)
-                        return await predict(batch)
-
-                    scores = await self.sdk.cache.compute(
-                        "score",
-                        [*identity, batch],
-                        rank,
-                        retain=self.sdk.options.score_cache,
-                    )
-                    if scores is None:
-                        # Other waiters may have different grants. Each rechecks its own
-                        # candidates before dispatching the surviving subset directly.
-                        self.stats.counts["candidate_refresh"] += 1
-                        live = await visible_ids()
-                        hits = [h for h in hits if h.row["id"] in live]
-                        if not hits:
-                            return [], reasons, conf
-                        surviving = [texts[h.row["id"]] for h in hits]
-                        scores = await predict(surviving)
-                    for h, score in zip(hits, scores, strict=True):
+                    ranked, scores = await self.score(selected, texts, model, q.query, p)
+                    if len(selected) < len(hits):
+                        # Dynamic quantization can shift scores with batch composition.
+                        # Recheck the complete set when the short batch is inconclusive.
+                        if not scores or max(scores) < max(0.5, threshold):
+                            self.stats.counts["rerank_expanded"] += 1
+                            ranked, scores = await self.score(hits, texts, model, q.query, p)
+                        else:
+                            self.stats.counts["rerank_pruned"] += len(hits) - len(selected)
+                    for h, score in zip(ranked, scores, strict=True):
                         h.score = score
-                    hits.sort(key=lambda h: -h.score)
+                    hits = sorted(ranked, key=lambda h: -h.score)
                     kind = "sigmoid"
                 except Error as exc:
                     reasons.append(exc.code)
-        threshold = conf.min_score if q.min_score is None else q.min_score
         hits = [h for h in hits if h.score >= threshold]
         if not hits:
             return [], reasons, conf
@@ -423,6 +456,7 @@ class Search:
                     q.model_dump(),
                     self.sdk.options.exact_max_chunks,
                     self.sdk.options.hnsw_ef_search,
+                    self.sdk.options.adaptive_rerank,
                 ]
 
                 async def retrieve(current=scope):

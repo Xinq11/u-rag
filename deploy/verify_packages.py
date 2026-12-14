@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 PACKAGES = {
     "u_rag": ("urag", {"client.py", "schema.sql", "py.typed", "inference.py"}),
-    "u_rag_models": ("urag_models", {"models.json", "weights.py", "local.py", "sidecar.py"}),
+    "u_rag_models": ("urag_models", {"models.json", "weights.py", "local.py", "sidecar.py", "int8.py"}),
     "u_rag_server": ("urag_server", {"api.py"}),
 }
 
@@ -22,7 +22,9 @@ def verify(dist: Path):
             assert all(p.startswith(package + "/") for p in files), wheel
             sources = {p.partition("/")[2] for p in sdist.getnames()}
             assert all(f"src/{p}" in sources for p in files), source
-            assert not any(p.endswith((".bin", ".safetensors", ".pt")) for p in files | sources)
+            assert not any(
+                p.endswith((".bin", ".safetensors", ".pt", ".onnx")) for p in files | sources
+            )
             if project == "u_rag_models":
                 assert any(p.endswith("/licenses/Apache-2.0.txt") for p in archive.namelist())
             print(f"{project} verified, {wheel.stat().st_size:,} bytes")

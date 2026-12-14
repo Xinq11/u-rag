@@ -12,6 +12,7 @@ from pathlib import Path
 
 GTE = "gte-zh-cls-1ee1866e-v1"
 BGE = "bge-v2-m3-d9e3e081-v1"
+BGE_INT8 = BGE + "-ort-int8-v1"
 HOME = Path(os.getenv("MODEL_DIR", "/models"))
 FILES = json.loads(Path(__file__).with_name("models.json").read_text())
 BASE = {

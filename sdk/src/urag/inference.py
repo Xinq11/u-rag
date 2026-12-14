@@ -23,8 +23,9 @@ class Model(Protocol):
 
 
 class Remote:
-    def __init__(self, url=None, token=None, embedding=GTE, reranker=BGE, dimension=768):
-        self.embedding, self.reranker, self.dimension = embedding, reranker, dimension
+    def __init__(self, url=None, token=None, embedding=GTE, reranker=None, dimension=768):
+        self.embedding, self.dimension = embedding, dimension
+        self.reranker = reranker or os.getenv("MODEL_RERANKER") or BGE
         token = token or os.getenv("MODEL_TOKEN")
         self.client = httpx.AsyncClient(
             base_url=url or os.getenv("MODEL_URL", "http://localhost:8001"),

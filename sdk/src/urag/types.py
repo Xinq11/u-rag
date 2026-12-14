@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 # Wire identifiers are part of the client contract. The model service is a separate distribution.
 GTE = "gte-zh-cls-1ee1866e-v1"
 BGE = "bge-v2-m3-d9e3e081-v1"
+BGE_INT8 = BGE + "-ort-int8-v1"
 
 Name = Annotated[
     str,
@@ -225,6 +226,7 @@ class Options(Input):
     result_cache: bool = True
     score_cache: bool = True
     pair_cache: bool = True
+    adaptive_rerank: bool = False
     tmp_hours: int = Field(default=24, ge=1)
     log_days: int = Field(default=7, ge=1)
     log_file: bool = False

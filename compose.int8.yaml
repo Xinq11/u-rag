@@ -1,0 +1,21 @@
+# Optional CPU inference. Both ends must use the same model ID.
+x-int8: &int8
+  MODEL_RERANKER: bge-v2-m3-d9e3e081-v1-ort-int8-v1
+
+services:
+  models:
+    image: u-rag-models:int8
+    build:
+      args:
+        WITH_INT8: "1"
+    healthcheck:
+      start_period: 300s
+    environment: *int8
+  api:
+    environment: *int8
+  sdk:
+    environment: *int8
+  check:
+    environment: *int8
+  embedded:
+    environment: *int8
