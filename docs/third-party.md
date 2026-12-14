@@ -1,12 +1,12 @@
-# 第三方说明
+# 第三方模型与依赖
 
-## 模型
+两个默认模型的模型卡都标注了 [Apache License 2.0](../model-service/Apache-2.0.txt)。分发模型时请保留上游作者和许可说明
 
-U-RAG 在部署时单独下载权重与模型配置，Python wheel 和应用镜像中不包含这些文件。以下两个默认模型的模型卡均标明采用 [Apache License 2.0](../model-service/Apache-2.0.txt)。分发模型时请保留上游作者及许可说明。
+| 用途 | 模型 | 版本与处理方式 |
+|---|---|---|
+| 向量检索 | [iic/nlp_gte_sentence-embedding_chinese-base](https://www.modelscope.cn/models/iic/nlp_gte_sentence-embedding_chinese-base) | ModelScope v1.1.0，取 CLS 向量并归一化 |
+| 精排 | [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3/tree/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e) | 北京智源人工智能研究院发布，按文件哈希固定版本 |
 
-- [iic/nlp_gte_sentence-embedding_chinese-base](https://www.modelscope.cn/models/iic/nlp_gte_sentence-embedding_chinese-base)，ModelScope v1.1.0。按随模型提供的配置使用 CLS 池化及归一化。
-- [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3/tree/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e)，北京智源人工智能研究院。原始权重、分词器和配置以随包的 SHA-256 清单固定。
+模型文件单独下载。模型服务的安装包和镜像带有[校验清单](../model-service/src/urag_models/models.json)，下载工具按清单核对权重、分词器和配置文件的 SHA-256
 
-## 软件依赖
-
-运行依赖列于 [SDK](../sdk/pyproject.toml)、[模型服务](../model-service/pyproject.toml)和 [HTTP 服务](../server/pyproject.toml) 各自的安装清单中。PostgreSQL、pgvector、Redis、PyTorch、Transformers 及 Python 软件包保留各自发行包中的许可和声明。
+[SDK](../sdk/pyproject.toml)、[模型服务](../model-service/pyproject.toml)和 [HTTP 服务](../server/pyproject.toml) 分别列出了 Python 依赖。PostgreSQL、pgvector、Redis、PyTorch、Transformers 和其他依赖沿用各自发行包的许可与声明
