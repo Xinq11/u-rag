@@ -1,0 +1,8 @@
+services:
+  models:
+    build:
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu126
+    gpus: all
+    environment:
+      DEVICE: cuda

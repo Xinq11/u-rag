@@ -1,0 +1,149 @@
+{
+  "args": {
+    "expanded": false,
+    "inline": true,
+    "sizes": [
+      16384
+    ],
+    "ef": [
+      256,
+      1000
+    ],
+    "updates": 78,
+    "repeats": 3,
+    "evidence": true
+  },
+  "model": "gte-zh-cls-1ee1866e-v1",
+  "questions": 20,
+  "runs": [
+    {
+      "documents": 16384,
+      "ingest_docs_s": 35.3,
+      "storage": {
+        "index_bytes": 67469312,
+        "table_bytes": 82976768
+      },
+      "active_chunks": 16400,
+      "ef": null,
+      "latency_ms": {
+        "p50": 95.05,
+        "p95": 102.97,
+        "p99": 110.59
+      },
+      "overlap_at_40": 1,
+      "first_rank_agreement": 1,
+      "missing_exact_leader": [],
+      "fallback": 0,
+      "reranked": {
+        "k": 3,
+        "metrics": {
+          "recall": 1,
+          "precision": 0.9,
+          "all_sources": 1,
+          "mrr": 1,
+          "ndcg": 1,
+          "false_positive": 0
+        },
+        "incomplete": [],
+        "false_positives": []
+      }
+    },
+    {
+      "documents": 16384,
+      "ingest_docs_s": 35.3,
+      "storage": {
+        "index_bytes": 67469312,
+        "table_bytes": 82976768
+      },
+      "active_chunks": 16400,
+      "ef": 256,
+      "latency_ms": {
+        "p50": 4.1,
+        "p95": 22.15,
+        "p99": 46.84
+      },
+      "overlap_at_40": 0.8775,
+      "first_rank_agreement": 0.4,
+      "missing_exact_leader": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        11,
+        12,
+        13,
+        15,
+        19
+      ],
+      "fallback": 0,
+      "reranked": {
+        "k": 3,
+        "metrics": {
+          "recall": 0.8,
+          "precision": 0.7,
+          "all_sources": 0.8,
+          "mrr": 0.8,
+          "ndcg": 0.8,
+          "false_positive": 0
+        },
+        "incomplete": [
+          2,
+          3,
+          4
+        ],
+        "false_positives": []
+      }
+    },
+    {
+      "documents": 16384,
+      "ingest_docs_s": 35.3,
+      "storage": {
+        "index_bytes": 67469312,
+        "table_bytes": 82976768
+      },
+      "active_chunks": 16400,
+      "ef": 1000,
+      "latency_ms": {
+        "p50": 7.83,
+        "p95": 10.24,
+        "p99": 17.33
+      },
+      "overlap_at_40": 0.94125,
+      "first_rank_agreement": 0.45,
+      "missing_exact_leader": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        11,
+        12,
+        13,
+        15,
+        19
+      ],
+      "fallback": 0,
+      "reranked": {
+        "k": 3,
+        "metrics": {
+          "recall": 0.8,
+          "precision": 0.7,
+          "all_sources": 0.8,
+          "mrr": 0.8,
+          "ndcg": 0.8,
+          "false_positive": 0
+        },
+        "incomplete": [
+          2,
+          3,
+          4
+        ],
+        "false_positives": []
+      }
+    }
+  ]
+}

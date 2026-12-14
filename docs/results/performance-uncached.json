@@ -1,0 +1,172 @@
+{
+  "args": {
+    "progress": true,
+    "sizes": [
+      16,
+      128,
+      1024
+    ],
+    "parallel": [
+      1
+    ],
+    "requests": 12,
+    "unique": 4,
+    "cache": "off",
+    "ingest_parallel": 8,
+    "no_pairs": false,
+    "phases": [
+      "hot"
+    ]
+  },
+  "python": "3.12.16",
+  "machine": "aarch64",
+  "runs": [
+    {
+      "size": 16,
+      "parallel": 1,
+      "phase": "hot",
+      "ingest_docs_s": 13.95,
+      "latency_ms": {
+        "p50": 1038.27,
+        "p95": 1311.58,
+        "p99": 1311.58
+      },
+      "qps": 0.91,
+      "gold_matches": 12,
+      "counts": {
+        "model_calls": 24,
+        "authorize": 24,
+        "sparse": 12,
+        "query_embed": 12,
+        "dense_exact": 12,
+        "dense": 12,
+        "fusion": 12,
+        "rerank": 12,
+        "restore": 12,
+        "search": 12
+      },
+      "stage_ms": {
+        "model_calls": 546.02,
+        "authorize": 0.406,
+        "sparse": 1.921,
+        "query_embed": 25.473,
+        "dense": 2.084,
+        "fusion": 0.049,
+        "rerank": 1066.577,
+        "restore": 1.586,
+        "search": 1098.521
+      },
+      "cache_hits": {
+        "vector": 0,
+        "result": 0,
+        "score": 0,
+        "pair": 0
+      },
+      "visibility_ms": null,
+      "updates": 0,
+      "peak_rss_kib": 62552
+    },
+    {
+      "size": 128,
+      "parallel": 1,
+      "phase": "hot",
+      "ingest_docs_s": 31.74,
+      "latency_ms": {
+        "p50": 952.19,
+        "p95": 1614.57,
+        "p99": 1614.57
+      },
+      "qps": 1.03,
+      "gold_matches": 12,
+      "counts": {
+        "model_calls": 24,
+        "authorize": 24,
+        "sparse": 12,
+        "query_embed": 12,
+        "dense_exact": 12,
+        "dense": 12,
+        "fusion": 12,
+        "rerank": 12,
+        "restore": 12,
+        "search": 12
+      },
+      "stage_ms": {
+        "model_calls": 481.515,
+        "authorize": 0.401,
+        "sparse": 6.323,
+        "query_embed": 28.554,
+        "dense": 2.738,
+        "fusion": 0.059,
+        "rerank": 934.486,
+        "restore": 1.681,
+        "search": 970.808
+      },
+      "cache_hits": {
+        "vector": 0,
+        "result": 0,
+        "score": 0,
+        "pair": 0
+      },
+      "visibility_ms": null,
+      "updates": 0,
+      "peak_rss_kib": 63912
+    },
+    {
+      "size": 1024,
+      "parallel": 1,
+      "phase": "hot",
+      "ingest_docs_s": 36.06,
+      "latency_ms": {
+        "p50": 917.79,
+        "p95": 1292.85,
+        "p99": 1292.85
+      },
+      "qps": 1.08,
+      "gold_matches": 12,
+      "counts": {
+        "model_calls": 24,
+        "authorize": 24,
+        "sparse": 12,
+        "query_embed": 12,
+        "dense_exact": 12,
+        "dense": 12,
+        "fusion": 12,
+        "rerank": 12,
+        "restore": 12,
+        "search": 12
+      },
+      "stage_ms": {
+        "model_calls": 452.98,
+        "authorize": 0.37,
+        "sparse": 6.853,
+        "query_embed": 23.956,
+        "dense": 9.049,
+        "fusion": 0.055,
+        "rerank": 882.012,
+        "restore": 1.312,
+        "search": 925.511
+      },
+      "cache_hits": {
+        "vector": 0,
+        "result": 0,
+        "score": 0,
+        "pair": 0
+      },
+      "visibility_ms": null,
+      "updates": 0,
+      "peak_rss_kib": 65208
+    }
+  ],
+  "models": {
+    "embedding": "gte-zh-cls-1ee1866e-v1",
+    "reranker": "bge-v2-m3-d9e3e081-v1",
+    "dimension": 768,
+    "ready": true,
+    "queued": 0,
+    "device": "cpu"
+  },
+  "db": {
+    "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+    "extversion": "0.8.0"
+  }
+}

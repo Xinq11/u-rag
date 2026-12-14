@@ -1,0 +1,15 @@
+**
+!src/
+!src/**
+!pyproject.toml
+!README.md
+!model-requirements.txt
+!tests/
+!tests/**
+!bench/
+!bench/**
+!examples/
+!examples/**
+**/__pycache__/
+**/*.pyc
+**/*.egg-info/

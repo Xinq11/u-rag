@@ -1,0 +1,13 @@
+{
+  "bge/config.json": "13dcd6c31d9fec9d1d8e158702072f62d7fa7d312a64b9fe057bec9a08cfe41a",
+  "bge/model.safetensors": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286",
+  "bge/sentencepiece.bpe.model": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+  "bge/special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+  "bge/tokenizer.json": "69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15",
+  "bge/tokenizer_config.json": "7e4c1cc848840aeccdd763458c18dd525eb0f795c992e00ebe9c28554e7db2d4",
+  "gte/config.json": "189eeff1fbf709d0e73288f317080957311aa1b1500b66d1c3cfaa30d48f87b4",
+  "gte/pytorch_model.bin": "1ee1866e5b58b91135fc55c60dcdad745a43c12f43d8093395643dd4694e6281",
+  "gte/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+  "gte/tokenizer.json": "fe020a4c6284052a6487f75005e91662262981c52642513af25772669c278a1e",
+  "gte/tokenizer_config.json": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+}

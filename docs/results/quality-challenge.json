@@ -1,0 +1,1500 @@
+{
+  "set": "challenge",
+  "k": 3,
+  "min_score": 0.35,
+  "results": {
+    "keyword": {
+      "metrics": {
+        "recall": 0.82143,
+        "precision": 0.82143,
+        "all_sources": 0.78571,
+        "mrr": 0.85714,
+        "ndcg": 0.82951,
+        "false_positive": 0.5
+      },
+      "cases": [
+        [
+          0,
+          "改写",
+          [
+            [
+              "travel",
+              0.3922
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          1,
+          "改写",
+          [
+            [
+              "archive",
+              0.4714
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          2,
+          "改写",
+          [
+            [
+              "parking",
+              0.4082
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          3,
+          "改写",
+          [
+            [
+              "leave",
+              0.378
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          4,
+          "改写",
+          [
+            [
+              "dining",
+              0.4714
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          5,
+          "专名",
+          [
+            [
+              "access",
+              0.5547
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          6,
+          "缩写",
+          [
+            [
+              "access",
+              0.4082
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          7,
+          "编号",
+          [
+            [
+              "device",
+              0.5
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          8,
+          "编号",
+          [
+            [
+              "device",
+              0.5164
+            ],
+            [
+              "device2",
+              0.5164
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          9,
+          "多文档",
+          [
+            [
+              "stay",
+              0.4851
+            ]
+          ],
+          {
+            "recall": 0.5,
+            "precision": 1,
+            "all_sources": 0,
+            "mrr": 1,
+            "ndcg": 0.6131471927654584
+          }
+        ],
+        [
+          10,
+          "多文档",
+          [],
+          {
+            "recall": 0,
+            "precision": 0,
+            "all_sources": 0,
+            "mrr": 0,
+            "ndcg": 0
+          }
+        ],
+        [
+          11,
+          "表格",
+          [
+            [
+              "rooms",
+              0.5345
+            ],
+            [
+              "rooms",
+              0.4629
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          12,
+          "表格",
+          [],
+          {
+            "recall": 0,
+            "precision": 0,
+            "all_sources": 0,
+            "mrr": 0,
+            "ndcg": 0
+          }
+        ],
+        [
+          13,
+          "长文档",
+          [
+            [
+              "train",
+              0.5222
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          14,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ],
+        [
+          15,
+          "无答案",
+          [
+            [
+              "stay",
+              0.4804
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          16,
+          "无答案",
+          [
+            [
+              "library",
+              0.4714
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          17,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ],
+        [
+          18,
+          "无答案",
+          [
+            [
+              "rooms",
+              0.5774
+            ],
+            [
+              "rooms",
+              0.4714
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          19,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ]
+      ]
+    },
+    "vector": {
+      "metrics": {
+        "recall": 1,
+        "precision": 0.44048,
+        "all_sources": 1,
+        "mrr": 0.96429,
+        "ndcg": 0.97364,
+        "false_positive": 1
+      },
+      "cases": [
+        [
+          0,
+          "改写",
+          [
+            [
+              "city",
+              0.6207
+            ],
+            [
+              "travel",
+              0.6022
+            ],
+            [
+              "train",
+              0.5343
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 0.5,
+            "ndcg": 0.6309297535714575
+          }
+        ],
+        [
+          1,
+          "改写",
+          [
+            [
+              "archive",
+              0.7541
+            ],
+            [
+              "courier",
+              0.5026
+            ],
+            [
+              "leave",
+              0.483
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          2,
+          "改写",
+          [
+            [
+              "parking",
+              0.5767
+            ],
+            [
+              "city",
+              0.5638
+            ],
+            [
+              "stay",
+              0.5187
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          3,
+          "改写",
+          [
+            [
+              "leave",
+              0.7927
+            ],
+            [
+              "return",
+              0.4564
+            ],
+            [
+              "train",
+              0.4495
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          4,
+          "改写",
+          [
+            [
+              "dining",
+              0.6959
+            ],
+            [
+              "train",
+              0.3777
+            ],
+            [
+              "price",
+              0.367
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          5,
+          "专名",
+          [
+            [
+              "access",
+              0.6121
+            ],
+            [
+              "train",
+              0.5399
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          6,
+          "缩写",
+          [
+            [
+              "access",
+              0.6578
+            ],
+            [
+              "train",
+              0.4892
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          7,
+          "编号",
+          [
+            [
+              "device",
+              0.8031
+            ],
+            [
+              "device2",
+              0.7216
+            ],
+            [
+              "train",
+              0.4572
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          8,
+          "编号",
+          [
+            [
+              "device2",
+              0.8057
+            ],
+            [
+              "device",
+              0.7163
+            ],
+            [
+              "access",
+              0.3756
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.6666666666666666,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          9,
+          "多文档",
+          [
+            [
+              "stay",
+              0.768
+            ],
+            [
+              "travel",
+              0.646
+            ],
+            [
+              "city",
+              0.6131
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.6666666666666666,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          10,
+          "多文档",
+          [
+            [
+              "courier",
+              0.6631
+            ],
+            [
+              "archive",
+              0.5133
+            ],
+            [
+              "train",
+              0.4591
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.6666666666666666,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          11,
+          "表格",
+          [
+            [
+              "rooms",
+              0.8112
+            ],
+            [
+              "rooms",
+              0.6519
+            ],
+            [
+              "stay",
+              0.4601
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          12,
+          "表格",
+          [
+            [
+              "price",
+              0.674
+            ],
+            [
+              "price",
+              0.5789
+            ],
+            [
+              "courier",
+              0.4843
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.3333333333333333,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          13,
+          "长文档",
+          [
+            [
+              "train",
+              0.6855
+            ],
+            [
+              "rooms",
+              0.5117
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          14,
+          "无答案",
+          [
+            [
+              "device2",
+              0.7705
+            ],
+            [
+              "device",
+              0.6547
+            ],
+            [
+              "train",
+              0.4186
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          15,
+          "无答案",
+          [
+            [
+              "stay",
+              0.7366
+            ],
+            [
+              "city",
+              0.5387
+            ],
+            [
+              "travel",
+              0.5367
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          16,
+          "无答案",
+          [
+            [
+              "library",
+              0.5594
+            ],
+            [
+              "stay",
+              0.4287
+            ],
+            [
+              "city",
+              0.4014
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          17,
+          "无答案",
+          [
+            [
+              "archive",
+              0.7126
+            ],
+            [
+              "courier",
+              0.4816
+            ],
+            [
+              "train",
+              0.4675
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          18,
+          "无答案",
+          [
+            [
+              "rooms",
+              0.6841
+            ],
+            [
+              "rooms",
+              0.5499
+            ],
+            [
+              "train",
+              0.4374
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          19,
+          "无答案",
+          [
+            [
+              "dining",
+              0.5844
+            ],
+            [
+              "train",
+              0.4554
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ]
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "recall": 0.96429,
+        "precision": 0.83333,
+        "all_sources": 0.92857,
+        "mrr": 1,
+        "ndcg": 0.97237,
+        "false_positive": 0.83333
+      },
+      "cases": [
+        [
+          0,
+          "改写",
+          [
+            [
+              "travel",
+              0.4317
+            ],
+            [
+              "city",
+              0.4582
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          1,
+          "改写",
+          [
+            [
+              "archive",
+              0.6488
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          2,
+          "改写",
+          [
+            [
+              "parking",
+              0.4082
+            ],
+            [
+              "city",
+              0.3768
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          3,
+          "改写",
+          [
+            [
+              "leave",
+              0.7039
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          4,
+          "改写",
+          [
+            [
+              "dining",
+              0.5656
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          5,
+          "专名",
+          [
+            [
+              "access",
+              0.5547
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          6,
+          "缩写",
+          [
+            [
+              "access",
+              0.5112
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          7,
+          "编号",
+          [
+            [
+              "device",
+              0.7187
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          8,
+          "编号",
+          [
+            [
+              "device2",
+              0.7225
+            ],
+            [
+              "device",
+              0.5947
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          9,
+          "多文档",
+          [
+            [
+              "stay",
+              0.6686
+            ],
+            [
+              "travel",
+              0.4942
+            ],
+            [
+              "city",
+              0.4473
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.6666666666666666,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          10,
+          "多文档",
+          [
+            [
+              "courier",
+              0.5188
+            ]
+          ],
+          {
+            "recall": 0.5,
+            "precision": 1,
+            "all_sources": 0,
+            "mrr": 1,
+            "ndcg": 0.6131471927654584
+          }
+        ],
+        [
+          11,
+          "表格",
+          [
+            [
+              "rooms",
+              0.7303
+            ],
+            [
+              "rooms",
+              0.5027
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          12,
+          "表格",
+          [
+            [
+              "price",
+              0.5343
+            ],
+            [
+              "price",
+              0.3984
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          13,
+          "长文档",
+          [
+            [
+              "train",
+              0.5507
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          14,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ],
+        [
+          15,
+          "无答案",
+          [
+            [
+              "stay",
+              0.6237
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          16,
+          "无答案",
+          [
+            [
+              "library",
+              0.4714
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          17,
+          "无答案",
+          [
+            [
+              "archive",
+              0.5895
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          18,
+          "无答案",
+          [
+            [
+              "rooms",
+              0.5774
+            ],
+            [
+              "rooms",
+              0.4714
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          19,
+          "无答案",
+          [
+            [
+              "dining",
+              0.4063
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ]
+      ]
+    },
+    "rerank": {
+      "metrics": {
+        "recall": 0.78571,
+        "precision": 0.82143,
+        "all_sources": 0.71429,
+        "mrr": 0.85714,
+        "ndcg": 0.80188,
+        "false_positive": 0.33333
+      },
+      "cases": [
+        [
+          0,
+          "改写",
+          [],
+          {
+            "recall": 0,
+            "precision": 0,
+            "all_sources": 0,
+            "mrr": 0,
+            "ndcg": 0
+          }
+        ],
+        [
+          1,
+          "改写",
+          [
+            [
+              "archive",
+              0.9823
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          2,
+          "改写",
+          [],
+          {
+            "recall": 0,
+            "precision": 0,
+            "all_sources": 0,
+            "mrr": 0,
+            "ndcg": 0
+          }
+        ],
+        [
+          3,
+          "改写",
+          [
+            [
+              "leave",
+              0.7947
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          4,
+          "改写",
+          [
+            [
+              "dining",
+              0.9098
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          5,
+          "专名",
+          [
+            [
+              "access",
+              0.8926
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          6,
+          "缩写",
+          [
+            [
+              "access",
+              0.747
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          7,
+          "编号",
+          [
+            [
+              "device",
+              0.9489
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          8,
+          "编号",
+          [
+            [
+              "device2",
+              0.9503
+            ],
+            [
+              "device",
+              0.8974
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          9,
+          "多文档",
+          [
+            [
+              "stay",
+              0.8176
+            ]
+          ],
+          {
+            "recall": 0.5,
+            "precision": 1,
+            "all_sources": 0,
+            "mrr": 1,
+            "ndcg": 0.6131471927654584
+          }
+        ],
+        [
+          10,
+          "多文档",
+          [
+            [
+              "courier",
+              0.9095
+            ]
+          ],
+          {
+            "recall": 0.5,
+            "precision": 1,
+            "all_sources": 0,
+            "mrr": 1,
+            "ndcg": 0.6131471927654584
+          }
+        ],
+        [
+          11,
+          "表格",
+          [
+            [
+              "rooms",
+              0.9822
+            ],
+            [
+              "rooms",
+              0.8248
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 0.5,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          12,
+          "表格",
+          [
+            [
+              "price",
+              0.7632
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          13,
+          "长文档",
+          [
+            [
+              "train",
+              0.9439
+            ]
+          ],
+          {
+            "recall": 1,
+            "precision": 1,
+            "all_sources": 1,
+            "mrr": 1,
+            "ndcg": 1
+          }
+        ],
+        [
+          14,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ],
+        [
+          15,
+          "无答案",
+          [
+            [
+              "stay",
+              0.3956
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          16,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ],
+        [
+          17,
+          "无答案",
+          [
+            [
+              "archive",
+              0.8246
+            ]
+          ],
+          {
+            "false_positive": 1
+          }
+        ],
+        [
+          18,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ],
+        [
+          19,
+          "无答案",
+          [],
+          {
+            "false_positive": 0
+          }
+        ]
+      ]
+    }
+  },
+  "runtime": {
+    "counts": {
+      "parse": 16,
+      "reuse_lookup": 31,
+      "reuse_hit": 8,
+      "model_calls": 84,
+      "ingest_embed": 5,
+      "write": 16,
+      "discovery_to_publish": 16,
+      "task_succeeded": 1,
+      "run_push": 1,
+      "authorize": 160,
+      "sparse": 60,
+      "fusion": 80,
+      "restore": 68,
+      "search": 80,
+      "query_embed": 60,
+      "dense_exact": 60,
+      "dense": 60,
+      "rerank": 19
+    },
+    "mean_ms": {
+      "parse": 1.053,
+      "model_calls": 256.898,
+      "ingest_embed": 212.258,
+      "write": 12.184,
+      "discovery_to_publish": 458.696,
+      "run_push": 1209.458,
+      "authorize": 0.337,
+      "sparse": 1.212,
+      "fusion": 0.03,
+      "restore": 1.117,
+      "search": 260.228,
+      "query_embed": 25.74,
+      "dense": 1.666,
+      "rerank": 998.633
+    },
+    "cache_hit_rate": {
+      "vector": 0,
+      "result": 0,
+      "score": 0,
+      "pair": 0,
+      "reuse": 0.25806451612903225
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "txt": {
+    "location": {
+      "end": 15,
+      "offset": 0,
+      "heading": [],
+      "section": 0
+    },
+    "score": 0.9918671,
+    "sdk_http_equal": true
+  },
+  "md": {
+    "location": {
+      "end": 12,
+      "row": 3,
+      "offset": 0,
+      "heading": [
+        "来访指南",
+        "车辆"
+      ],
+      "section": 0,
+      "line_delta": 0
+    },
+    "score": 0.9798244,
+    "sdk_http_equal": true
+  },
+  "pdf": {
+    "location": {
+      "end": 19,
+      "page": 2,
+      "offset": 0,
+      "heading": [],
+      "section": 0
+    },
+    "score": 0.9993793,
+    "sdk_http_equal": true
+  },
+  "docx": {
+    "location": {
+      "end": 10,
+      "row": 2,
+      "offset": 0,
+      "heading": [
+        "住宿标准"
+      ],
+      "section": 0,
+      "table_header": "出差城市 | 住宿费上限"
+    },
+    "score": 0.9960949,
+    "sdk_http_equal": true
+  },
+  "xlsx": {
+    "location": {
+      "end": 13,
+      "row": 2,
+      "sheet": "国内运价",
+      "offset": 0,
+      "heading": [],
+      "section": 0,
+      "table_header": "快递线路 | 首重 | 续重"
+    },
+    "score": 0.9789758,
+    "sdk_http_equal": true
+  },
+  "structured": {
+    "location": {
+      "end": 13,
+      "row": 6,
+      "offset": 0,
+      "heading": [
+        "接待"
+      ],
+      "section": 0,
+      "line_delta": 0
+    },
+    "score": 0.9990271,
+    "sdk_http_equal": true
+  },
+  "scan": "ocr_required"
+}

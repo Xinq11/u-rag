@@ -1,0 +1,106 @@
+name: evidentrag
+x-runtime: &runtime
+  DATABASE_URL: postgresql://rag:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/rag
+  MODEL_URL: http://models:8001
+  MODEL_TOKEN: ${MODEL_TOKEN:?set MODEL_TOKEN}
+  RAG_IDENTITIES: ${RAG_IDENTITIES:?set RAG_IDENTITIES}
+  RAG_ROOT: /data
+  RAG_REDIS: ${RAG_REDIS:-}
+  RAG_OPTIONS: ${RAG_OPTIONS:-{}}
+services:
+  db:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_DB: rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./src/evidentrag/schema.sql:/docker-entrypoint-initdb.d/01-rag.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  download:
+    profiles: ["setup"]
+    image: python:3.12-slim
+    volumes:
+      - ./.models:/models
+      - ./src:/src:ro
+    command: ["python","-P","/src/evidentrag/weights.py","--download"]
+  models:
+    build:
+      context: .
+      dockerfile: Dockerfile.models
+    image: evidentrag-models:dev
+    stop_grace_period: 45s
+    volumes:
+      - ./.models:/models:ro
+    environment:
+      MODEL_TOKEN: ${MODEL_TOKEN:?set MODEL_TOKEN}
+      TORCH_THREADS: ${TORCH_THREADS:-4}
+      OMP_NUM_THREADS: ${TORCH_THREADS:-4}
+      MKL_NUM_THREADS: ${TORCH_THREADS:-4}
+      TOKENIZERS_PARALLELISM: "false"
+      EMBED_BATCH: ${EMBED_BATCH:-16}
+      RERANK_BATCH: ${RERANK_BATCH:-16}
+      MODEL_QUEUE: ${MODEL_QUEUE:-64}
+      HF_HUB_OFFLINE: "1"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request as u; u.urlopen(u.Request('http://localhost:8001/health',headers={'Authorization':'Bearer '+os.environ['MODEL_TOKEN']}),timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      start_period: 120s
+      retries: 5
+  api:
+    build: .
+    environment: *runtime
+    ports: ["127.0.0.1:${PORT:-8090}:8000"]
+    volumes: ["files:/data"]
+    depends_on:
+      db: {condition: service_healthy}
+      models: {condition: service_healthy}
+    stop_grace_period: 35s
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 8
+  redis:
+    profiles: ["shared"]
+    image: redis:7.4.2-alpine
+    command: ["redis-server","--maxmemory","128mb","--maxmemory-policy","allkeys-lru","--save",""]
+  embedded:
+    profiles: ["test"]
+    build: {context: ., dockerfile: Dockerfile.models, target: embedded}
+    volumes:
+      - ./.models:/models:ro
+      - files:/data
+    environment:
+      DATABASE_URL: postgresql://rag:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/rag
+      RAG_ROOT: /data
+      HF_HUB_OFFLINE: "1"
+      MODEL_QUEUE: ${MODEL_QUEUE:-64}
+      EMBED_BATCH: ${EMBED_BATCH:-16}
+      RERANK_BATCH: ${RERANK_BATCH:-16}
+      TORCH_THREADS: ${TORCH_THREADS:-4}
+      OMP_NUM_THREADS: ${TORCH_THREADS:-4}
+      MKL_NUM_THREADS: ${TORCH_THREADS:-4}
+      TOKENIZERS_PARALLELISM: "false"
+    depends_on:
+      db: {condition: service_healthy}
+  check:
+    profiles: ["test"]
+    build: {context: ., target: test}
+    image: evidentrag-check:dev
+    environment: *runtime
+    volumes:
+      - .:/work:ro
+      - files:/data
+    working_dir: /work
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  db:
+  files:

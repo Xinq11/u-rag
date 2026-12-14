@@ -1,0 +1,97 @@
+{
+  "updates": 16,
+  "comparisons": 64,
+  "max_score_difference": 0,
+  "results": {
+    "whole": {
+      "latency_ms": {
+        "p50": 915.42,
+        "p95": 980.2,
+        "p99": 2441.48
+      },
+      "total_seconds": 34.851,
+      "runtime": {
+        "counts": {
+          "authorize": 128,
+          "vector_lookup": 64,
+          "sparse": 64,
+          "model_calls": 39,
+          "query_embed": 4,
+          "dense_exact": 64,
+          "dense": 64,
+          "fusion": 64,
+          "score_lookup": 64,
+          "rerank": 35,
+          "restore": 64,
+          "search": 64,
+          "vector_hit": 60,
+          "score_hit": 29
+        },
+        "mean_ms": {
+          "authorize": 0.316,
+          "sparse": 1.268,
+          "model_calls": 886.302,
+          "query_embed": 23.112,
+          "dense": 1.86,
+          "fusion": 0.042,
+          "rerank": 984.958,
+          "restore": 0.736,
+          "search": 544.537
+        },
+        "cache_hit_rate": {
+          "vector": 0.9375,
+          "result": 0,
+          "score": 0.453125,
+          "pair": 0,
+          "reuse": 0
+        }
+      }
+    },
+    "pairs": {
+      "latency_ms": {
+        "p50": 99.73,
+        "p95": 938.04,
+        "p99": 1341.26
+      },
+      "total_seconds": 7.911,
+      "runtime": {
+        "counts": {
+          "authorize": 128,
+          "vector_lookup": 64,
+          "sparse": 64,
+          "model_calls": 39,
+          "query_embed": 4,
+          "dense_exact": 64,
+          "dense": 64,
+          "fusion": 64,
+          "score_lookup": 64,
+          "pair_lookup": 210,
+          "pair_hit": 155,
+          "rerank": 35,
+          "restore": 64,
+          "search": 64,
+          "vector_hit": 60,
+          "score_hit": 29
+        },
+        "mean_ms": {
+          "authorize": 0.31,
+          "sparse": 1.228,
+          "model_calls": 195.624,
+          "query_embed": 23.194,
+          "dense": 1.864,
+          "fusion": 0.041,
+          "rerank": 215.336,
+          "restore": 0.678,
+          "search": 123.608
+        },
+        "cache_hit_rate": {
+          "vector": 0.9375,
+          "result": 0,
+          "score": 0.453125,
+          "pair": 0.7380952380952381,
+          "reuse": 0
+        }
+      }
+    }
+  }
+}
