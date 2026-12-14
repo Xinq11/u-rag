@@ -1,0 +1,9 @@
+FROM inference
+USER root
+COPY sdk/ sdk/
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install ./sdk && pip check && mkdir /data && chown 10001 /data
+COPY examples/embedded.py ./
+ENV USE_LOCAL=1
+USER 10001
+CMD ["python","embedded.py"]

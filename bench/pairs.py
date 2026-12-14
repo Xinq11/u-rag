@@ -5,9 +5,9 @@ import asyncio
 import json
 import time
 
-from evidentrag.runtime import uid
-from evidentrag.sdk import RAG
-from evidentrag.types import Identity, Knowledge, Options, Query, Text
+from urag import RAG
+from urag.runtime import uid
+from urag.types import Identity, Knowledge, Options, Query, Text
 
 from .corpus import CASES, corpus
 from .performance import percentiles

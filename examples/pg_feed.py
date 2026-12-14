@@ -8,8 +8,8 @@ import json
 import psycopg
 from psycopg.rows import dict_row
 
-from evidentrag.connectors import Page
-from evidentrag.types import Change
+from urag.connectors import Page
+from urag.types import Change
 
 
 class PostgresFeed:

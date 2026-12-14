@@ -7,8 +7,8 @@ import secrets
 
 import httpx
 
-from evidentrag.sdk import RAG
-from evidentrag.types import Identity, Options, Query
+from urag import RAG
+from urag.types import Identity, Options, Query
 
 
 async def main():

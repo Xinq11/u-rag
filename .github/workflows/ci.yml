@@ -33,18 +33,30 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python -m pip install ".[http,files,test,redis]" build mypy
-      - run: ruff check src tests bench examples
-      - run: ruff format --check src tests bench examples
-      - run: mypy --ignore-missing-imports --check-untyped-defs src/evidentrag examples bench
-      - run: coverage run --source=evidentrag --branch -m unittest discover -v && coverage report
-      - run: python -m build
-      - name: Install wheel with core dependencies only
+      - run: python -m pip install './sdk[redis]' ./server './model-service[http]' -r deploy/requirements-test.txt
+      - run: ruff check sdk/src model-service/src server/src tests bench examples deploy
+      - run: ruff format --check sdk/src model-service/src server/src tests bench examples deploy
+      - run: mypy --ignore-missing-imports --check-untyped-defs sdk/src model-service/src server/src examples bench deploy
+      - run: coverage run --source=urag,urag_models,urag_server --branch -m unittest discover -v && coverage report
+      - name: Build independent wheels and source distributions
         run: |
-          python -m venv /tmp/evidentrag-core
-          /tmp/evidentrag-core/bin/python -m pip install dist/*.whl
-          /tmp/evidentrag-core/bin/python -m pip check
-          /tmp/evidentrag-core/bin/python -c "from evidentrag.sdk import RAG; from importlib.resources import files; assert (files('evidentrag')/'schema.sql').is_file()"
+          for module in sdk model-service server; do
+            python -m build "$module" --outdir "$PWD/dist"
+          done
+          python deploy/verify_packages.py
+          (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
+      - name: Install only the SDK and its core dependencies
+        run: |
+          python -m venv /tmp/urag-core
+          /tmp/urag-core/bin/python -m pip install dist/u_rag-[0-9]*.whl
+          /tmp/urag-core/bin/python -m pip check
+          /tmp/urag-core/bin/python - <<'PY'
+          from importlib.resources import files
+          from importlib.util import find_spec
+          from urag import RAG
+          assert (files("urag") / "schema.sql").is_file()
+          assert not any(map(find_spec, ("urag_models", "urag_server", "torch", "transformers", "fastapi", "uvicorn")))
+          PY
       - run: python examples/configure.py && docker compose config --quiet
       - run: docker compose -f compose.yaml -f compose.gpu.yaml config --quiet
       - uses: actions/upload-artifact@v4
@@ -58,9 +70,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 examples/configure.py
       - run: docker compose run --rm download
-      - run: docker compose build api models check embedded
+      - run: docker compose build api models check sdk embedded
       - run: docker compose run --rm -T embedded
-      - run: docker compose up -d --wait
+      - run: docker compose run --rm -T sdk
+      - run: docker compose up -d --wait api
       - run: docker compose run --rm check python examples/customer.py
       - run: docker compose run --rm -T check python -m bench.formats > formats.json
       - run: docker compose stop api

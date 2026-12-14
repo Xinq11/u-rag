@@ -2,8 +2,8 @@ import io
 import unittest
 import zipfile
 
-from evidentrag.parser import parse, split, tokens
-from evidentrag.types import Document, Error, Options, Split
+from urag.parser import parse, split, tokens
+from urag.types import Document, Error, Options, Split
 
 from .support import ADMIN, Case
 

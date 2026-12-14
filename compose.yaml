@@ -3,7 +3,6 @@ x-runtime: &runtime
   DATABASE_URL: postgresql://rag:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/rag
   MODEL_URL: http://models:8001
   MODEL_TOKEN: ${MODEL_TOKEN:?set MODEL_TOKEN}
-  RAG_IDENTITIES: ${RAG_IDENTITIES:?set RAG_IDENTITIES}
   RAG_ROOT: /data
   RAG_REDIS: ${RAG_REDIS:-}
   RAG_OPTIONS: ${RAG_OPTIONS:-{}}
@@ -16,7 +15,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
       - db:/var/lib/postgresql/data
-      - ./src/evidentrag/schema.sql:/docker-entrypoint-initdb.d/01-rag.sql:ro
+      - ./sdk/src/urag/schema.sql:/docker-entrypoint-initdb.d/01-rag.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
       interval: 2s
@@ -27,13 +26,11 @@ services:
     image: python:3.12-slim
     volumes:
       - ./.models:/models
-      - ./src:/src:ro
-    command: ["python","-P","/src/evidentrag/weights.py","--download"]
+      - ./model-service/src:/src:ro
+    command: ["python","-P","/src/urag_models/weights.py","--download"]
   models:
-    build:
-      context: .
-      dockerfile: Dockerfile.models
-    image: evidentrag-models:dev
+    build: {context: ./model-service}
+    image: u-rag-models:dev
     stop_grace_period: 45s
     volumes:
       - ./.models:/models:ro
@@ -54,8 +51,11 @@ services:
       start_period: 120s
       retries: 5
   api:
-    build: .
-    environment: *runtime
+    build: {context: ., dockerfile: server/Dockerfile}
+    image: u-rag-server:dev
+    environment:
+      <<: *runtime
+      RAG_IDENTITIES: ${RAG_IDENTITIES:-{}}
     ports: ["127.0.0.1:${PORT:-8090}:8000"]
     volumes: ["files:/data"]
     depends_on:
@@ -71,9 +71,23 @@ services:
     profiles: ["shared"]
     image: redis:7.4.2-alpine
     command: ["redis-server","--maxmemory","128mb","--maxmemory-policy","allkeys-lru","--save",""]
+  sdk:
+    profiles: ["test"]
+    build: {context: ., dockerfile: deploy/Dockerfile, target: sdk}
+    environment:
+      <<: *runtime
+      RAG_REDIS: ""  # Exercise only the core SDK dependencies.
+    volumes: ["files:/data"]
+    depends_on:
+      db: {condition: service_healthy}
+      models: {condition: service_healthy}
   embedded:
     profiles: ["test"]
-    build: {context: ., dockerfile: Dockerfile.models, target: embedded}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.embedded
+      additional_contexts:
+        inference: service:models
     volumes:
       - ./.models:/models:ro
       - files:/data
@@ -92,9 +106,11 @@ services:
       db: {condition: service_healthy}
   check:
     profiles: ["test"]
-    build: {context: ., target: test}
-    image: evidentrag-check:dev
-    environment: *runtime
+    build: {context: ., dockerfile: deploy/Dockerfile, target: check}
+    image: u-rag-check:dev
+    environment:
+      <<: *runtime
+      RAG_IDENTITIES: ${RAG_IDENTITIES:-{}}
     volumes:
       - .:/work:ro
       - files:/data

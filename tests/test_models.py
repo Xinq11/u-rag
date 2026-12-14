@@ -8,10 +8,11 @@ from unittest.mock import patch
 
 import httpx
 
-from evidentrag import weights
-from evidentrag.runtime import Inference, Remote, Stats
-from evidentrag.sidecar import app
-from evidentrag.types import Error, Options
+from urag.inference import Inference, Remote
+from urag.runtime import Stats
+from urag.types import Error, Options
+from urag_models import weights
+from urag_models.sidecar import app
 
 
 class StubEngine:
@@ -29,7 +30,7 @@ class ModelInterfaces(unittest.IsolatedAsyncioTestCase):
     async def test_http_identity_order_health_and_failure(self):
         token = secrets.token_hex(16)
         with (
-            patch("evidentrag.local.Engine", StubEngine),
+            patch("urag_models.local.Engine", StubEngine),
             patch.dict(os.environ, {"MODEL_TOKEN": token, "EMBED_BATCH": "2"}),
         ):
             async with app.router.lifespan_context(app):

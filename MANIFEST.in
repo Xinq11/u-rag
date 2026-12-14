@@ -1,8 +1,0 @@
-include .env.example .dockerignore .gitignore
-include Dockerfile Dockerfile.models model-requirements.txt compose.yaml compose.gpu.yaml
-include .github/workflows/ci.yml
-include docs/*.md docs/Apache-2.0.txt docs/openapi.json docs/results/*.json
-recursive-include examples *.py *.sql
-recursive-include tests *.py
-recursive-include bench *.py
-global-exclude *.pyc

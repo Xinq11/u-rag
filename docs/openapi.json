@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "EvidentRAG",
+    "title": "U-RAG",
     "description": "异步知识库管理与原文证据检索。提交返回 task_id，发布后才可检索。",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {

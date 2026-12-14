@@ -13,8 +13,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen.canvas import Canvas
 
-from evidentrag.sdk import RAG
-from evidentrag.types import Document, Identity, Knowledge, Options, Query, Section, Text
+from urag import RAG
+from urag.types import Document, Identity, Knowledge, Options, Query, Section, Text
 
 
 def pdf(blank=False):

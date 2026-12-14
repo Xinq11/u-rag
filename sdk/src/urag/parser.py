@@ -189,7 +189,7 @@ async def parse(data, fmt, opts):
     proc = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
-        "evidentrag.parser",
+        "urag.parser",
         fmt,
         opts.model_dump_json(),
         stdin=asyncio.subprocess.PIPE,

@@ -4,13 +4,17 @@
 
 | 场景 | 运行方式 | 依赖 |
 |---|---|---|
-| 单 Python 进程 | `async with Local() as m, RAG(models=[m]) as rag` | PostgreSQL、pgvector、本地权重、local 扩展 |
+| 单 Python 进程 | `async with Local() as m, RAG(models=[m]) as rag` | PostgreSQL、pgvector、本地权重、`u-rag-models[inference]` |
 | 共享模型 | 应用各自持有一个 `RAG()`，共享一个模型服务 | 核心 SDK、数据库、模型 URL |
 | 多语言平台 | 业务后台调用 HTTP API，服务内部复用 SDK | Compose 的 db、models、api |
 
-启用 `http` 扩展可用 `uvicorn evidentrag.api:create_app --factory --no-access-log` 启动。一个进程创建一个数据库连接池和一组受限任务执行器。多个进程需要相同的数据库、原件存储、时钟校准、连接器和模型注册表。生产中限制数据库角色只操作分配给该实例的 schema，避免应用访问其他租户的数据库连接配置。每个进程独立计算限额，容量规划时累加池大小和工作线程数。只接收查询的进程用 `Options(workers=0,scheduler=False)`，另一个常驻 SDK 进程保持 workers 大于零。多实例协调依靠数据库行锁、短事务咨询锁、过期租约和提交令牌。后台解析和推理期间释放数据库连接。
+在仓库根目录执行 `python -m pip install ./sdk ./server` 后，可用 `uvicorn urag_server.api:create_app --factory --no-access-log` 启动。一个进程创建一个数据库连接池和一组受限任务执行器。多个进程需要相同的数据库、原件存储、时钟校准、连接器和模型注册表。生产中限制数据库角色只操作分配给该实例的 schema，避免应用访问其他租户的数据库连接配置。每个进程独立计算限额，容量规划时累加池大小和工作线程数。只接收查询的进程用 `Options(workers=0,scheduler=False)`，另一个常驻 SDK 进程保持 workers 大于零。多实例协调依靠数据库行锁、短事务咨询锁、过期租约和提交令牌。后台解析和推理期间释放数据库连接。
 
-数据库默认使用当前 schema。部署时由管理员启用 vector 扩展并执行 [初始化脚本](../src/evidentrag/schema.sql)。SDK 默认重复执行幂等 DDL，可在预建库后传 `initialize=False`。独立实例建议分库或固定 search_path。PostgreSQL 16、pgvector 0.8.0 已做实测。数据库端口和模型端口默认仅在 Compose 网络中开放。对外接口只在本机回环地址监听。生产环境请在自己的网关终止 TLS、校验认证，并限制网络可达范围。模型服务仅接收受信任调用方请求，启用 MODEL_TOKEN。
+数据库默认使用当前 schema。部署时由管理员启用 vector 扩展并执行 [初始化脚本](../sdk/src/urag/schema.sql)。SDK 默认重复执行幂等 DDL，可在预建库后传 `initialize=False`。独立实例建议分库或固定 search_path。PostgreSQL 16、pgvector 0.8.0 已做实测。数据库端口和模型端口默认仅在 Compose 网络中开放。对外接口只在本机回环地址监听。生产环境请在自己的网关终止 TLS、校验认证，并限制网络可达范围。模型服务仅接收受信任调用方请求，启用 MODEL_TOKEN。
+
+### 仅部署数据库与模型
+
+在 Compose 网络中运行客户应用时，设置 `DATABASE_URL=postgresql://rag:<数据库密码>@db/rag`、`MODEL_URL=http://models:8001`、`MODEL_TOKEN` 和 `RAG_ROOT=/data`，并将原件卷挂载到 `/data`。客户进程直接构造可信的 `Identity`。只有 HTTP 服务使用 `RAG_IDENTITIES` 演示令牌映射。在客户应用的网络中使用现有数据库时，也可单独构建和启动[模型服务](../model-service/README.md)。
 
 ## 连接器
 
@@ -20,7 +24,7 @@
 
 ```python
 import os
-from evidentrag.api import create_app
+from urag_server.api import create_app
 from examples.pg_feed import PostgresFeed
 
 feed = PostgresFeed(os.environ["BUSINESS_DSN"])
@@ -29,7 +33,7 @@ app = create_app(connectors={("demo", "database"): feed})
 
 传入 `{"name":"员工知识","connector":"database","scope":"rule-","schedule":{"mode":"interval","seconds":600,"timezone":"Asia/Shanghai"}}` 注册。应用也可直接传 `RAG(connectors={("demo","database"): feed})`。元组键限制为指定租户，单独使用名称的条目向所有租户开放。生产连接参数由服务端提供，来自用户的配置只能选择已批准的范围。
 
-连接器实现 [Connector](../src/evidentrag/connectors.py) 的三个异步方法。
+连接器实现 [Connector](../sdk/src/urag/connectors.py) 的三个异步方法。
 
 1. `test(spec)` 在权限内验证连接。避免在异常中携带令牌、原文或 SQL 参数。
 2. `page(spec,since,token,external_id)` 每页返回变更列表、下一页令牌、最终检查点和全量完整标志。空游标表示第一次扫描或强制全量。固定快照上界，按稳定键翻页，合并同一文档的多次变更，只返回最终版本。未完整枚举时抛出异常或保持 authoritative 为假。全量扫描只有最终页明确 authoritative 为真且无任何失败项时才会推断缺失。增量必须返回显式删除事件。单文档刷新不推进全源游标。
@@ -54,7 +58,7 @@ app = create_app(connectors={("demo", "database"): feed})
 
 ## 模型
 
-下载命令 `docker compose run --rm download`。无 Docker 时用 `MODEL_DIR="$PWD/.models" python -m evidentrag.weights --download`。省去 --download 仅校验。离线环境可复制整个已校验的目录，再以只读方式挂载。未校验的临时文件使用 .part，只有完整校验通过后才替换目标。版本清单为 [models.json](../src/evidentrag/models.json)，含权重、分词器和配置的完整 SHA-256。GTE 源为 ModelScope v1.1.0，BGE 由内容校验固定，另有指定提交的镜像源。许可见 [第三方说明](third-party.md)。
+下载命令 `docker compose run --rm download`。无 Docker 时先安装 `python -m pip install ./model-service`，再用 `MODEL_DIR="$PWD/.models" python -m urag_models.weights --download`。省去 --download 仅校验。离线环境可复制整个已校验的目录，再以只读方式挂载。未校验的临时文件使用 .part，只有完整校验通过后才替换目标。版本清单为 [models.json](../model-service/src/urag_models/models.json)，含权重、分词器和配置的完整 SHA-256。GTE 源为 ModelScope v1.1.0，BGE 由内容校验固定，另有指定提交的镜像源。许可见 [第三方说明](third-party.md)。
 
 | 项目 | GTE Chinese Base | BGE reranker v2 m3 |
 |---|---|---|
@@ -67,7 +71,7 @@ app = create_app(connectors={("demo", "database"): feed})
 
 进程启动时先校验文件，再离线加载、预热两条推理路径并开放健康检查。每进程一个按优先级取任务的推理队列，默认上限 MODEL_QUEUE=64。长短候选分批，按原顺序回填。后台微批排队时让在线请求先行 0.5 秒，已有请求和正在执行的微批仍可能导致额外等待。CPU 默认 TORCH_THREADS=4。通过 `docker compose -f compose.yaml -f compose.gpu.yaml up -d --build --wait` 启用 CUDA 构建和 FP16，主机需可用的 NVIDIA 驱动、GPU 容器运行时和足够显存。显存取决于批长、输入长度和框架开销，首次请从较小批量开始并测量。CPU 实测及 GPU 验证范围见验收记录。
 
-客户自有服务可实现下列 JSON 协议，再通过 `Remote(url, token, embedding, reranker, dimension)` 接入。输出顺序和条数必须与输入一致。请求不应落入访问日志。
+客户自有服务可实现下列 JSON 协议，再通过 `from urag.inference import Remote` 导入客户端，用 `RAG(models=[Remote(url, token, embedding, reranker, dimension)])` 接入。输出顺序和条数必须与输入一致。请求不应落入访问日志。
 
 | 请求 | 结果 |
 |---|---|
@@ -75,11 +79,11 @@ app = create_app(connectors={("demo", "database"): feed})
 | POST /embed，texts 数组与 background 布尔值 | model 和 vectors 二维浮点数组 |
 | POST /rerank，query、texts | model 和 scores 数组，取值 [0,1] |
 
-也可实现 [Model](../src/evidentrag/runtime.py) 的异步接口。客户负责关闭注入的模型和共享缓存。更换模型或输入规则时分配新的模型标识。把旧、新两套模型同时注册到所有进程，调用 rebuild 指定新模型和分块参数。重建依据可检索版原件生成独立索引。在一个事务内校验任务租约、库版本和完整性再切换。失败或同时发生变更时保留原索引，确认所有库已迁移后才移除旧模型。默认 HNSW 对 768 维生效，其他维度使用精确距离。更换维度如需近似检索，要同时配置对应维度的索引和查询表达式。
+也可实现 [Model](../sdk/src/urag/inference.py) 的异步接口。客户负责关闭注入的模型和共享缓存。更换模型或输入规则时分配新的模型标识。把旧、新两套模型同时注册到所有进程，调用 rebuild 指定新模型和分块参数。重建依据可检索版原件生成独立索引。在一个事务内校验任务租约、库版本和完整性再切换。失败或同时发生变更时保留原索引，确认所有库已迁移后才移除旧模型。默认 HNSW 对 768 维生效，其他维度使用精确距离。更换维度如需近似检索，要同时配置对应维度的索引和查询表达式。
 
 ## 参数、缓存和回收
 
-服务读取 RAG_OPTIONS JSON，SDK 可传 [Options](../src/evidentrag/types.py)。错误参数会阻止启动。知识库的 split、retrieval、retention 分组按完整对象替换。切分规则变更走 rebuild，其他两组使用 PATCH。
+服务读取 RAG_OPTIONS JSON，SDK 可传 [Options](../sdk/src/urag/types.py)。错误参数会阻止启动。知识库的 split、retrieval、retention 分组按完整对象替换。切分规则变更走 rebuild，其他两组使用 PATCH。
 
 | 参数 | 默认值与单位 |
 |---|---|
@@ -98,7 +102,7 @@ app = create_app(connectors={("demo", "database"): feed})
 | result_cache / score_cache / pair_cache / vector_reuse | 结果、精排整批、BGE 逐对分数和入库向量复用，默认均开启 |
 | tmp_hours / log_file / log_days | 临时文件 24 小时，默认标准输出，启用文件日志后保留 7 次每日轮转 |
 
-PDF、DOCX、XLSX 在子进程中解析，限制页数、解压体积、内存与超时。扫描件没有可提取文字时给出 ocr_required。空正文为 empty_document。换解析器传入 `parse(data,format,options)` 异步函数，返回 Section 列表。换切分器传入同步 `split(sections,rule,options)`，在线程执行。更换对象存储实现 [Blobs](../src/evidentrag/storage.py)，确保所有工作进程可以读取相同对象，写入幂等且完成后可读。数据库适配器需要支持当前 PostgreSQL 查询与事务约定。原件配额与 PostgreSQL 数据卷分开，数据库容量及备份保留策略由部署方设置。
+PDF、DOCX、XLSX 在子进程中解析，限制页数、解压体积、内存与超时。扫描件没有可提取文字时给出 ocr_required。空正文为 empty_document。换解析器传入 `parse(data,format,options)` 异步函数，返回 Section 列表。换切分器传入同步 `split(sections,rule,options)`，在线程执行。更换对象存储实现 [Blobs](../sdk/src/urag/storage.py)，确保所有工作进程可以读取相同对象，写入幂等且完成后可读。数据库适配器需要支持当前 PostgreSQL 查询与事务约定。原件配额与 PostgreSQL 数据卷分开，数据库容量及备份保留策略由部署方设置。
 
 新建表对 embedding 列使用 STORAGE MAIN，优先在行内保存向量，减少精确扫描中访问 TOAST 的次数。既有表不自动更改或重写。数据库管理员可在评估表大小和查询耗时后对已有表执行 `ALTER TABLE er_chunk ALTER COLUMN embedding SET STORAGE MAIN`，只影响后续写入。
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from evidentrag.types import Error, Knowledge, Source
 from examples.pg_feed import PostgresFeed
+from urag.types import Error, Knowledge, Source
 
 from .support import ADMIN, OTHER, Case
 

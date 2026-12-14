@@ -4,9 +4,9 @@ import json
 import math
 from collections import defaultdict
 
-from evidentrag.runtime import uid
-from evidentrag.sdk import RAG
-from evidentrag.types import Identity, Knowledge, Options, Query
+from urag import RAG
+from urag.runtime import uid
+from urag.types import Identity, Knowledge, Options, Query
 
 from .corpus import CASES, CHALLENGE, corpus
 

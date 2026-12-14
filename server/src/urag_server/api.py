@@ -21,10 +21,10 @@ from psycopg_pool import PoolTimeout
 from pydantic import AwareDatetime, BaseModel, ValidationError
 from starlette.exceptions import HTTPException
 
-from .runtime import request_id as trace_id
-from .runtime import uid
-from .sdk import RAG
-from .types import (
+from urag import RAG
+from urag.runtime import request_id as trace_id
+from urag.runtime import uid
+from urag.types import (
     Access,
     Document,
     Error,
@@ -289,7 +289,7 @@ def create_app(sdk=None, *, identities=None, authenticate=None, connectors=None)
         if sdk:
             yield
             return
-        logger = logging.getLogger("evidentrag")
+        logger = logging.getLogger("urag")
         logger.setLevel(logging.INFO)
         service = RAG(options=options, connectors=connectors)
         handler: logging.Handler
@@ -310,8 +310,8 @@ def create_app(sdk=None, *, identities=None, authenticate=None, connectors=None)
             handler.close()
 
     app = FastAPI(
-        title="EvidentRAG",
-        version="0.1.0",
+        title="U-RAG",
+        version="0.2.0",
         lifespan=lifespan,
         responses={
             n: {"model": Failure}

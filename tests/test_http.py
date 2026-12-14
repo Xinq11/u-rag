@@ -3,8 +3,8 @@ import secrets
 
 import httpx
 
-from evidentrag.api import create_app
-from evidentrag.types import Query
+from urag.types import Query
+from urag_server.api import create_app
 
 from .support import ADMIN, READER, Case
 
@@ -161,7 +161,7 @@ class HTTP(Case):
         self.assertEqual(result.json()["code"], "request_too_large")
 
     async def test_injected_authenticator_rechecks_current_session(self):
-        from evidentrag.types import Identity
+        from urag.types import Identity
 
         current = READER
 

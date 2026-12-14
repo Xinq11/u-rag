@@ -6,10 +6,10 @@ from .support import ADMIN, Case
 
 WORKER = """
 import asyncio,os
-from evidentrag.sdk import RAG
-from evidentrag.types import Options
+from urag import RAG
+from urag.types import Options
 from tests.support import Fake
-from evidentrag.connectors import Sample
+from urag.connectors import Sample
 class HangingPage(Sample):
     async def page(self,spec,since,token,external_id):
         if token:
@@ -53,7 +53,7 @@ class Restart(Case):
             await proc.wait()
 
     async def test_actual_kill_between_source_pages_resumes_without_duplicates(self):
-        from evidentrag.types import Source
+        from urag.types import Source
 
         await self.sdk.jobs.stop()
         spec = Source(
@@ -87,7 +87,7 @@ class Restart(Case):
 
     async def test_768_dimension_candidates(self):
         self.fake.dimension = 768
-        from evidentrag.types import Knowledge
+        from urag.types import Knowledge
 
         self.kb = (await self.sdk.create(ADMIN, Knowledge(name="pgvector", acl=["*"])))["id"]
         await self.push()

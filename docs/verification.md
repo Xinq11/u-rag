@@ -9,16 +9,18 @@
 | 场景 | 结果 |
 |---|---|
 | [客户流程](../examples/customer.py) | 建库、定时拉取、推送、授权检索、幂等更新和撤回通过。上海住宿标准从八百元更新为九百元，撤回后返回 `no_evidence`。 |
+| [SDK 直连](../examples/embedded.py) | 仅启动 PostgreSQL 与独立模型服务。SDK 容器未安装 FastAPI、Torch、Transformers 和两个服务包，入库与检索通过，年假条款精排分数约 0.899。 |
 | [进程内 SDK](../examples/embedded.py) | 关闭 API 和独立模型服务后，单进程加载两个模型，找回年假条款，精排分数约 0.899。 |
 | [六种输入](../bench/formats.py) | TXT、Markdown、PDF、DOCX、XLSX 和结构化文本的首条原文正确，SDK 与 HTTP 逐字段一致。见[定位与分数](results/formats.json)。无文本 PDF 返回 `ocr_required`。 |
 | [模型中断](../bench/outage.py) | [停机演练](operations.md)中健康检查返回 503，第二版入库失败，关键词降级仍能查到第一版。模型恢复后重试成功。 |
 | 接口与日志 | 运行中的 21 条路径、29 个操作与 [OpenAPI](openapi.json) 一致。无令牌管理请求返回 401。抽检日志未发现凭据、查询和原文。 |
-| 安装 | Python 3.11 和 3.12 的轻量 wheel 安装与 `pip check` 通过。用 3.11 环境中的安装包另跑了 34 项测试。 |
+| 独立构建 | 三份源码包分别构建 wheel 并通过[制品检查](../deploy/verify_packages.py)。Python 3.12 在仅有核心依赖的容器安装 SDK，导入与 `pip check` 通过。 |
 
-**自动化测试**使用真实 PostgreSQL、pgvector、Redis、文件系统和解析器。向量与精排使用测试替身，以便控制并发顺序和故障时机。82 项测试全部通过，无跳过。最近一次测试进程的语句与分支合并覆盖率为 86.47%。短任务可能在首次租约续期前完成，覆盖率会略有变化。Ruff 检查、格式校验和 mypy 通过。
+**自动化测试**使用真实 PostgreSQL、pgvector、Redis、文件系统和解析器。向量与精排使用测试替身，以便控制并发顺序和故障时机。源码环境和三个 wheel 安装后的环境各运行 85 项测试，均全部通过，无跳过。源码测试的语句与分支合并覆盖率为 86.53%。短任务可能在首次租约续期前完成，覆盖率会略有变化。Ruff 检查、格式校验和 mypy 通过。
 
 | 回归检查 | 覆盖内容 |
 |---|---|
+| [模块边界](../tests/test_modules.py) | 公共导入、SDK 与推理服务的模型标识和维度、各模块的依赖方向。 |
 | [版本与发布](../tests/test_core.py) | 重复提交、乱序、同版本撤回、失败重试、重建失败保留旧索引、向量维度原子切换。 |
 | [同步](../tests/test_sync.py)与[重启](../tests/test_restart.py) | 手动、Cron、Webhook 竞争，分页异常不推进游标。首批 32 份发布后强制终止进程，恢复时仅补 1 份，共 33 个版本。 |
 | [权限竞态](../tests/test_races.py)与[缓存](../tests/test_cache.py) | 读取缓存及发送精排前再次核验授权，撤权、删除、停用后旧结果不可见。检查 Redis 故障、跨进程失效和 20 个相同并发请求合并。 |
@@ -27,6 +29,8 @@
 代码审查包括逐模块阅读、复现问题、修复、回归测试和数据库执行计划检查。Open Code Review 仅做预览，未接入外部评审模型。
 
 ## 中文证据质量
+
+0.2.0 拆包后在独立 CPU 模型服务上复跑基础集，四种方案的下表指标均与原记录一致。混合加精排的 Precision@3 为 0.90。挑战集、性能与故障演练沿用拆包前的记录。
 
 [公开样本及金标准](../bench/corpus.py) 含 16 份资料。判断一个命中同时要求来源 ID 正确、返回原文含指定证据。一个来源最多计一次。Recall@3 是每个问题找回的金标准占比的宏平均，MRR@3 取首个正确排名的倒数，nDCG@3 用二元相关性和 log₂(rank+1) 折损。前三项只在有答案问题上统计。无答案误召回率是无答案问题中仍返回至少一条证据的比例。所有方案使用同一批文档、K=3、阈值 0.35，关闭缓存。分数含义随方法不同，阈值并不等价。
 
@@ -120,7 +124,7 @@ HNSW 两档都漏掉退货期限、早餐结束时间和借阅期限的改写题
 | 应用 | Python 3.12.16，psycopg 3.3.10，psycopg-pool 3.3.4，FastAPI 0.168.0，Pydantic 2.14.4，HTTPX 0.29.0 |
 | 数据库 | PostgreSQL 16.10，pgvector 0.8.0，shared_buffers 128 MB，HNSW 余弦距离、严格顺序迭代扫描，GIN 中文二元词和编号 |
 | 推理 | PyTorch 2.7.1+cpu，Transformers 4.53.3，单模型服务进程，4 线程，FP32，512 tokens，微批上限 16 |
-| 模型 | [文件哈希](../src/evidentrag/models.json)固定的 GTE Chinese Base（768 维）和 BGE reranker v2 m3 |
+| 模型 | [文件哈希](../model-service/src/urag_models/models.json)固定的 GTE Chinese Base（768 维）和 BGE reranker v2 m3 |
 | 默认检索 | 双路各 40 条，RRF 常数 60，每文档至多 3 条，精排 6 条，默认 Top-5、0.35 阈值、3500 字符，评测集使用 Top-3 |
 | 默认缓存 | 容量 512 项，300 秒，查询向量、精排整批及单对分数与授权结果，共享缓存仅在 Redis 专项测试启用 |
 | 资源 | 权重及配置共 2.50 GB。模型进程峰值约 2.28 GiB，容器含文件缓存的峰值约 3.26 GiB。两者不可相加。API 进程峰值 77,636 KiB。 |
@@ -128,10 +132,12 @@ HNSW 两档都漏掉退货期限、早餐结束时间和借阅期限的改写题
 先按 [README](../README.md) 准备配置、权重和镜像，运行客户示例与文件验证。下列命令在项目根目录执行。测试和基准分别使用独立的 Compose 项目，账号需要有创建临时 schema 的权限。基准只启动数据库和模型服务，避免 API 抢占后台任务。若已运行主服务，请为第二个模型进程预留内存。
 
 ```bash
+docker compose build check
 docker compose -p ragtest up -d --wait db redis
-docker compose -p ragtest run --rm --no-deps -T -e TEST_REDIS=redis://redis:6379/8 -e COVERAGE_FILE=/tmp/cov check sh -c 'coverage run --source=evidentrag --branch -m unittest discover -v && coverage report -m --precision=2'
-docker compose -p ragtest run --rm --no-deps -T check ruff check --no-cache src tests bench examples
-docker compose -p ragtest run --rm --no-deps -T check ruff format --check --no-cache src tests bench examples
+docker compose -p ragtest run --rm --no-deps -T -e TEST_REDIS=redis://redis:6379/8 -e COVERAGE_FILE=/tmp/cov check sh -c 'coverage run --source=urag,urag_models,urag_server --branch -m unittest discover -v && coverage report -m --precision=2'
+docker compose -p ragtest run --rm --no-deps -T check ruff check --no-cache sdk/src model-service/src server/src tests bench examples deploy
+docker compose -p ragtest run --rm --no-deps -T check ruff format --check --no-cache sdk/src model-service/src server/src tests bench examples deploy
+docker compose -p ragtest run --rm --no-deps -T check mypy --cache-dir=/tmp/mypy --ignore-missing-imports --check-untyped-defs sdk/src model-service/src server/src examples bench deploy
 docker compose -p ragtest stop db redis
 
 docker compose -p rageval up -d --wait db models
@@ -146,7 +152,7 @@ docker compose -p rageval run --rm --no-deps -T check python -m bench.vectors --
 docker compose -p rageval stop
 ```
 
-如需测试挂载的工作区代码，在 `run` 命令的 `check` 前加 `-e PYTHONPATH=/work/src:/work`。不启动 Redis 时移除 `redis` 和 `-e TEST_REDIS=redis://redis:6379/8`，对应的测试会跳过。基准使用 90 秒请求超时、60 秒模型超时和 8 路小文本并行。脚本输出 JSON 并清理本次创建的知识库。
+`check` 默认使用只读挂载的三个模块源码。更改依赖时先执行 `docker compose build check`。不启动 Redis 时移除 `redis` 和 `-e TEST_REDIS=redis://redis:6379/8`，对应的测试会跳过。基准使用 90 秒请求超时、60 秒模型超时和 8 路小文本并行。脚本输出 JSON 并清理本次创建的知识库。
 
 ## 验证边界
 

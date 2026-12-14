@@ -5,7 +5,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from croniter import croniter
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from .weights import GTE
+# Wire identifiers are part of the client contract. The model service is a separate distribution.
+GTE = "gte-zh-cls-1ee1866e-v1"
+BGE = "bge-v2-m3-d9e3e081-v1"
 
 Name = Annotated[
     str,

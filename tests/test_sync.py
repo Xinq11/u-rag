@@ -4,8 +4,8 @@ from unittest import TestCase
 
 from pydantic import ValidationError
 
-from evidentrag.connectors import Page, next_run
-from evidentrag.types import Change, Error, Schedule, Source, Sync
+from urag.connectors import Page, next_run
+from urag.types import Change, Error, Schedule, Source, Sync
 
 from .support import ADMIN, Case
 

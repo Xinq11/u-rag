@@ -1,6 +1,6 @@
 import asyncio
 
-from evidentrag.types import Error, Knowledge, Patch, Query, Rebuild, Retention, Split
+from urag.types import Error, Knowledge, Patch, Query, Rebuild, Retention, Split
 
 from .support import ADMIN, OTHER, READER, Case
 
@@ -236,7 +236,7 @@ class Core(Case):
         self.assertFalse((await self.search())["evidence"])
 
     async def test_delete_removes_abandoned_upload_and_resumes_storage_cleanup(self):
-        from evidentrag.storage import reserve
+        from urag.storage import reserve
 
         item = self.doc("staged").model_dump(exclude={"text"})
         staged = await reserve(self.sdk, self.kb, [(item, b"staged")], "lost-process", True)

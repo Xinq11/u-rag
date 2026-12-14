@@ -6,8 +6,7 @@ from dataclasses import dataclass
 
 from .parser import identifiers, tokens
 from .runtime import dump, one, rows
-from .types import Error, Retrieval
-from .weights import BGE
+from .types import BGE, Error, Retrieval
 
 AUTH = """
  JOIN er_doc d ON d.id=e.doc AND d.active=e.id

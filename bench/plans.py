@@ -10,8 +10,8 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from evidentrag import runtime
-from evidentrag.search import CANDIDATES
+from urag import runtime
+from urag.search import CANDIDATES
 
 
 async def main(count):

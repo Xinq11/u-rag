@@ -3,9 +3,9 @@ from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
-from evidentrag.cache import Cache
-from evidentrag.runtime import Stats
-from evidentrag.types import Options
+from urag.cache import Cache
+from urag.runtime import Stats
+from urag.types import Options
 
 
 class CacheBehavior(IsolatedAsyncioTestCase):
@@ -22,7 +22,7 @@ class CacheBehavior(IsolatedAsyncioTestCase):
         async def read(key):
             return await cache.compute("vector", key, compute)
 
-        with patch("evidentrag.cache.time", SimpleNamespace(monotonic=lambda: now)):
+        with patch("urag.cache.time", SimpleNamespace(monotonic=lambda: now)):
             first = await read("a")
             first[0] = 999
             self.assertEqual(await read("b"), [2])
@@ -98,7 +98,7 @@ class CacheBehavior(IsolatedAsyncioTestCase):
             calls.append(batch)
             return [{"A": 0, "B": 0.2, "C": 0.9}[x] for x in batch]
 
-        with patch("evidentrag.cache.time", SimpleNamespace(monotonic=lambda: now)):
+        with patch("urag.cache.time", SimpleNamespace(monotonic=lambda: now)):
             await cache.score_pairs(identity, ["A", "B"], infer)
             scores = await cache.score_pairs(identity, ["B", "C", "A"], infer)
             self.assertEqual(scores, [0.2, 0.9, 0])

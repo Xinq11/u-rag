@@ -1,6 +1,6 @@
 """Public synthetic corpus. Gold labels require both source ID and verbatim evidence."""
 
-from evidentrag.types import Section, Text
+from urag.types import Section, Text
 
 DOCS = [
     (

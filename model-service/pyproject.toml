@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "u-rag-models"
+version = "0.2.0"
+description = "GTE embedding and BGE reranking for local or shared inference"
+readme = "README.md"
+requires-python = ">=3.11"
+license-files = ["Apache-2.0.txt"]
+
+[project.optional-dependencies]
+inference = ["torch==2.7.1", "transformers==4.53.3", "numpy==2.2.6", "safetensors==0.5.3"]
+http = ["pydantic>=2.10,<3", "fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
+
+[tool.setuptools.package-data]
+urag_models = ["models.json"]

@@ -2,7 +2,7 @@ import asyncio
 import os
 import unittest
 
-from evidentrag.types import Patch, Query, Rebuild, Retrieval, Split
+from urag.types import Patch, Query, Rebuild, Retrieval, Split
 
 from .support import ADMIN, READER, Case
 
@@ -118,7 +118,7 @@ class Races(Case):
         self.assertFalse((await right.search(READER, q))["evidence"])
 
     async def test_permission_endpoint_while_update_in_flight(self):
-        from evidentrag.types import Access
+        from urag.types import Access
 
         await self.push()
         self.assertTrue((await self.search())["evidence"])
@@ -197,7 +197,7 @@ class Races(Case):
     async def test_corrupt_shared_cache_and_lost_db_authorization(self):
         import psycopg
 
-        from evidentrag.types import Error
+        from urag.types import Error
 
         class Corrupt:
             async def get(self, key):
@@ -242,7 +242,7 @@ class Races(Case):
     async def test_cancel_after_publication_does_not_retry_completed_revision(self):
         from unittest.mock import patch
 
-        from evidentrag import index
+        from urag import index
 
         original = index.index_item
         published = asyncio.Event()
@@ -267,7 +267,7 @@ class Races(Case):
         self.assertEqual(state["counts"], {"indexed": 1})
 
     async def test_only_bge_reuses_unchanged_pairs_after_publication(self):
-        from evidentrag.weights import BGE
+        from urag.types import BGE
 
         self.fake.reranker = BGE
         await self.push(self.doc("a"), self.doc("b", text="星河差旅甲"))

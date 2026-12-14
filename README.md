@@ -2,39 +2,42 @@
 
 U-RAG（Universal RAG）为应用提供知识接入、增量同步和权限检索。应用提交文件、文本或数据源变更后，可以按用户权限检索原文，获得带文档版本、出处、位置和相关性分数的证据。
 
-Python 应用可直接嵌入异步 SDK（`evidentrag`），其他应用可调用同一套核心逻辑提供的 HTTP API。系统使用 PostgreSQL 和 pgvector 存储索引，默认用 GTE Chinese Base 生成向量、用 BGE reranker v2 m3 精排。上层平台负责身份认证、组织关系、回答生成和会话管理。
+推荐在 Python 业务进程中嵌入 SDK，直连 PostgreSQL + pgvector，并通过内网 HTTP 调用独立模型服务。业务平台提供可信身份、组织关系和会话，按需使用返回的证据生成回答。
 
-## 本机启动
+| 模块 | Python 包 / 导入名 | 职责 |
+|---|---|---|
+| [SDK](sdk/) | `u-rag` / `urag` | 管理知识库、解析分块、同步、索引、权限、检索和缓存。包含建表 SQL 与推理客户端。 |
+| [模型服务](model-service/) | `u-rag-models` / `urag_models` | GTE Chinese Base 向量化与 BGE reranker v2 m3 精排。独立加载权重，无需连接业务数据库。 |
+| [HTTP 服务](server/) | `u-rag-server` / `urag_server` | 可选。将 SDK 封装为 HTTP API，供跨语言应用或无法直连数据库的客户端调用。 |
 
-需要 Docker Compose、Python 3.11+ 和可访问镜像及模型站点的网络。首次准备两套模型约需 2.50 GB 下载量。建议为 CPU 版 Docker 分配至少 8 GiB 内存，另预留镜像、模型和数据库空间。所有命令从项目根目录执行。
+SDK 的核心安装不含 Web 服务端、PyTorch、Transformers 或模型权重。PostgreSQL 和 pgvector 由独立数据库提供。权重单独下载，默认挂载到模型容器。
+
+## 快速验证 SDK 与独立模型服务
+
+需要 Python 3.11+ 和支持 BuildKit 的 Docker Compose。首次下载两套模型约 2.50 GB，建议给 CPU 版 Docker 分配至少 8 GiB 内存。所有命令从仓库根目录执行。
 
 ```bash
-# 仅首次执行。生成随机密码和两名演示用户，已有 .env 时拒绝覆盖
+# 仅首次执行，已有 .env 时跳过。随机生成数据库密码、模型令牌及两名 API 演示用户
 python3 examples/configure.py
 docker compose run --rm download
-docker compose build models api check
-docker compose up -d --wait
-curl -fsS http://127.0.0.1:8090/health
-docker compose run --rm check python examples/customer.py
+docker compose up -d --build --wait db models
+docker compose run --rm --build sdk
 ```
 
-已有 `.env`、镜像和权重时只需 `docker compose up -d --wait`。下载命令支持断点续传和 SHA-256 校验。模型运行时只从本地读取。访问 [交互文档](http://127.0.0.1:8090/docs) 或 [OpenAPI](http://127.0.0.1:8090/openapi.json)，也可以直接读 [静态契约](docs/openapi.json)。选择 Authorize，填入本机 `.env` 中 `RAG_IDENTITIES` 的令牌键。请勿把文件内容复制到日志或版本库。用 `docker compose stop` 释放运行资源并保留数据。
+最后一条命令临时运行[示例应用](examples/embedded.py)，创建知识库、发布年假条款、按部门检索并清理示例库。正常时打印原文位置和约 0.899 的精排分数。常驻服务只有 `db` 和 `models`。下载支持断点续传和 SHA-256 校验。模型启动时离线读盘。用 `docker compose stop` 停止服务并保留数据。
 
-[完整接入示例](examples/customer.py) 创建仅运营部门可见的知识库，注册每小时同步的示例数据源，验证连接并执行首次同步，上传 Markdown，轮询任务，用员工身份检索并核对 SDK 和 HTTP 返回值。随后验证私有公告隔离、幂等更新和撤回。示例只清理自己创建的知识库。服务就绪后可运行 `docker compose run --rm -T check python -m bench.formats`，检查六种输入的原文、位置、SDK 与 API 一致性以及无文本 PDF 的失败状态。
-
-## 嵌入 Python
+## 接入 Python 应用
 
 ```bash
-python -m pip install '.[files]'
+python -m pip install ./sdk
 # 在应用环境中注入 DATABASE_URL、MODEL_URL、MODEL_TOKEN 和 RAG_ROOT
 python examples/embedded.py
 ```
 
-连接已有模型服务时可以只安装 `pip install .`，解析 PDF、DOCX、XLSX 时再加 `files`。SDK 使用可由客户进程访问的 PostgreSQL DSN 和模型地址。Compose 的 db 和 models 默认仅在容器网络内可达，也可直接运行 `docker compose run --rm check python examples/embedded.py`。外部数据库可由 DBA 一次性执行 [schema.sql](src/evidentrag/schema.sql)，并在 SDK 设置 `initialize=False`。
+解析 PDF、DOCX、XLSX 时安装 `'./sdk[files]'`，需要共享缓存时安装 `'./sdk[redis]'`。Compose 默认只在容器网络提供 `db:5432` 和 `http://models:8001`。宿主机或其他网络的客户应用需配置自身可达的数据库和模型地址。`RAG_ROOT` 指向可持久化的原件目录。使用预建数据库时，由管理员执行 [schema.sql](sdk/src/urag/schema.sql)，再设置 `RAG(initialize=False)`。
 
 ```python
-from evidentrag.sdk import RAG
-from evidentrag.types import Identity, Knowledge, Query, Text
+from urag import RAG, Identity, Knowledge, Query, Text
 
 async def publish():
     manager = Identity(tenant="demo", user="editor", admin=True)
@@ -50,9 +53,44 @@ async def publish():
         return await rag.search(reader, Query(kbs=[kb["id"]], query="上海住宿上限多少？"))
 ```
 
-要验证纯进程内调用，可在准备好 .env 和模型后运行 `docker compose run --rm --build embedded`。该命令只依赖 db，两个模型都由调用 SDK 的 Python 进程加载。在内存有限的机器上，先停止本项目的独立 API 和模型容器，避免同时加载两套权重。
+生产应用在每个进程的生命周期内复用一个 `RAG` 实例。多个进程共享数据库和原件存储。只负责查询的进程可使用 `RAG(options=Options(workers=0, scheduler=False))`，并在另一个常驻进程中启用后台任务。
 
-生产应用在生命周期内复用一个 `RAG` 实例。想完全省去 HTTP，安装 `pip install '.[local,files]'`，准备好 `DATABASE_URL` 和权重，运行 `MODEL_DIR="$PWD/.models" USE_LOCAL=1 python examples/embedded.py`。模型在异步上下文中加载和预热，推理移出事件循环。多进程部署建议共享独立模型服务。
+## 可选部署
+
+### HTTP 服务
+
+```bash
+docker compose up -d --build --wait api
+curl -fsS http://127.0.0.1:8090/health
+docker compose build check
+docker compose run --rm check python examples/customer.py
+docker compose run --rm -T check python -m bench.formats
+```
+
+[客户示例](examples/customer.py) 验证定时同步、上传、权限隔离、幂等更新与撤回。格式测试逐字段核对六种输入的 SDK 和 HTTP 检索结果。访问[交互文档](http://127.0.0.1:8090/docs) 时，在 Authorize 中填入本机 `.env` 的 `RAG_IDENTITIES` 令牌键。请勿把凭据复制到日志或版本库。
+
+### 进程内推理
+
+仅运行数据库时，可用 `docker compose run --rm --build embedded` 在示例应用内加载两套权重。内存有限时避免同时运行独立模型服务。直接在 Python 环境中使用时，先设置 `DATABASE_URL` 和 `RAG_ROOT`，再运行以下命令。
+
+```bash
+python -m pip install ./sdk './model-service[inference]'
+export MODEL_DIR="$PWD/.models"
+python -m urag_models.weights --download
+USE_LOCAL=1 python examples/embedded.py
+```
+
+### 从 0.1 升级至 0.2
+
+原有数据库表、模型标识、HTTP 路径及 Compose 项目名和数据卷保持不变。保留原 `.env`、`.models` 和卷，按需重新构建镜像。Python 应用需更新安装路径和导入名。按名称配置日志的应用请将记录器名称改为 `urag`。
+
+| 旧导入 | 新导入 |
+|---|---|
+| `from evidentrag.sdk import RAG` | `from urag import RAG` |
+| `evidentrag.types` | `urag.types`，常用类型也从 `urag` 导出 |
+| `evidentrag.runtime.Remote` | `urag.inference.Remote` |
+| `evidentrag.local`、`evidentrag.weights` | `urag_models.local`、`urag_models.weights` |
+| `evidentrag.api` | `urag_server.api` |
 
 ## 接口速查
 
@@ -90,6 +128,6 @@ async def publish():
 
 * [验收记录](docs/verification.md) 包含独立测试环境的启动命令、测试覆盖范围、中文检索质量、性能及同步时效。
 * [接入与部署](docs/operations.md) 说明连接器、模型、Redis、CUDA、监控和故障演练。
-* 运行 `python -m pip install build` 和 `python -m build`，在 `dist/` 生成 wheel 和源码包。核心包只安装 SDK 依赖，其他能力按需选择 `[files,http,redis]` 等扩展。
+* 各模块可以独立构建。例如只交付 SDK 时，运行 `python -m pip install build` 和 `python -m build sdk --outdir dist`。将目录参数改成 `model-service` 或 `server` 即可构建相应服务。三份制品都在 `dist/` 后，执行 `python deploy/verify_packages.py` 检查打包内容。
 
 [架构设计](docs/design.md) · [第三方说明](docs/third-party.md) · [自动化检查与制品](.github/workflows/ci.yml)

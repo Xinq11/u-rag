@@ -15,8 +15,9 @@ from pydantic import ValidationError
 from . import index, parser
 from .cache import Cache, Shared
 from .connectors import Connector
+from .inference import Inference, Model, Remote
 from .jobs import COUNTS, FINISHED, Jobs, add_item, enqueue
-from .runtime import Database, Inference, Model, Remote, Stats, code, dump, one, rows, uid
+from .runtime import Database, Stats, code, dump, one, rows, uid
 from .search import Search
 from .storage import Blobs, Disk, receive
 from .sync import SyncManager, cancel_tasks

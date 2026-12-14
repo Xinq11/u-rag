@@ -5,8 +5,8 @@ import os
 import secrets
 from contextlib import AsyncExitStack
 
-from evidentrag.sdk import RAG
-from evidentrag.types import Identity, Knowledge, Query, Text
+from urag import RAG
+from urag.types import Identity, Knowledge, Query, Text
 
 
 async def main():
@@ -15,7 +15,7 @@ async def main():
     async with AsyncExitStack() as stack:
         models = None
         if os.getenv("USE_LOCAL") == "1":
-            from evidentrag.local import Local
+            from urag_models.local import Local
 
             models = [await stack.enter_async_context(Local())]
         rag = await stack.enter_async_context(RAG(models=models))
