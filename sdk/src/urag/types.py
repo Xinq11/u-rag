@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 # Wire identifiers are part of the client contract. The model service is a separate distribution.
 GTE = "gte-zh-cls-1ee1866e-v1"
 BGE = "bge-v2-m3-d9e3e081-v1"
-BGE_INT8 = BGE + "-ort-int8-v1"
+BGE_INT8 = BGE + "-ort-int8-v4"
 
 Name = Annotated[
     str,
@@ -29,6 +29,10 @@ class Error(Exception):
         self.code = code
         self.status = status
         super().__init__(code)
+
+
+class DocumentError(Error):
+    """The same input cannot be indexed unchanged. A connector may signal this explicitly."""
 
 
 class Input(BaseModel):
@@ -55,6 +59,7 @@ class Identity(Input):
 
 
 class Split(Input):
+    segmenter: Literal["bigram", "jieba"] = "bigram"
     parent: int = Field(default=900, ge=32, le=8192)
     child: int = Field(default=210, ge=16, le=448)
     overlap: int = Field(default=32, ge=0)
@@ -68,10 +73,11 @@ class Split(Input):
 
 class Retrieval(Input):
     recall: int = Field(default=40, ge=1, le=500)
-    rerank: Limit = 6
+    rerank: Limit = 15
     per_doc: Limit = 3
     top_k: Limit = 5
-    min_score: Probability = 0.35
+    min_evidence: Probability | None = None
+    min_score: Probability | None = None
     max_chars: int = Field(default=3500, ge=1, le=50000)
     neighbors: int = Field(default=0, ge=0, le=2)
 
@@ -111,6 +117,7 @@ class Rebuild(Input):
 
 
 class Section(Input):
+    table: Name | None = None
     text: str
     heading: list[Name] = []
     page: int | None = Field(default=None, ge=1)
@@ -182,6 +189,7 @@ class Source(Input):
 
 
 class Sync(Input):
+    retry_isolated: bool = False
     full: bool = False
     external_id: Name | None = None
 
@@ -191,8 +199,12 @@ class Query(Input):
     query: str = Field(min_length=1, max_length=1024, pattern=r"\S")
     filters: Metadata = {}
     top_k: Limit | None = None
+    min_evidence: Probability | None = None
     min_score: Probability | None = None
     max_chars: int | None = Field(default=None, ge=1, le=50000)
+    strict_codes: bool | None = None
+    required_terms: list[Name] = Field(default_factory=list, max_length=16)
+    check_table_rows: bool = False
     mode: Literal["keyword", "vector", "hybrid", "rerank"] = "rerank"
 
 
@@ -200,7 +212,8 @@ class Options(Input):
     workers: int = Field(default=2, ge=0, le=32)
     pool_size: int = Field(default=12, ge=3, le=128)
     queue_size: int = Field(default=256, ge=1)
-    search_concurrency: int = Field(default=24, ge=1)
+    search_concurrency: int = Field(default=4, ge=1)
+    http_queue_seconds: float = Field(default=0.2, ge=0, le=5)
     http_concurrency: int = Field(default=64, ge=1)
     max_bytes: int = Field(default=16 * 1024**2, ge=1)
     max_request: int = Field(default=20 * 1024**2, ge=1)
@@ -211,9 +224,11 @@ class Options(Input):
     max_sync_items: int = Field(default=100000, ge=1)
     quota_bytes: int = Field(default=5 * 1024**3, ge=1)
     min_free_bytes: int = Field(default=128 * 1024**2, ge=0)
+    parse_concurrency: int = Field(default=2, ge=1, le=16)
     parse_seconds: float = Field(default=30, gt=0)
     parse_mb: int = Field(default=768, ge=128)
     model_seconds: float = Field(default=15, gt=0)
+    search_sql_seconds: float = Field(default=8, gt=0)
     request_seconds: float = Field(default=30, gt=0)
     lease_seconds: float = Field(default=60, ge=1)
     retries: int = Field(default=2, ge=0, le=6)
@@ -233,5 +248,6 @@ class Options(Input):
     vector_reuse: bool = True
     # A full ANN candidate list may still miss the best passage. Opt in after
     # measuring the corpus, with 0 forcing ANN for any size.
+    partition_on_create: bool | None = None
     exact_max_chunks: int | None = Field(default=None, ge=0)
     hnsw_ef_search: int = Field(default=256, ge=1, le=1000)

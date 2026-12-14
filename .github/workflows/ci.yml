@@ -33,11 +33,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python -m pip install './sdk[redis]' ./server './model-service[http]' -r deploy/requirements-test.txt
+      - run: python -m pip install './sdk[redis,chinese,otel]' ./server './model-service[http]' -r deploy/requirements-test.txt
       - run: ruff check sdk/src model-service/src server/src tests bench examples deploy
       - run: ruff format --check sdk/src model-service/src server/src tests bench examples deploy
       - run: mypy --ignore-missing-imports --check-untyped-defs sdk/src model-service/src server/src examples bench deploy
       - run: coverage run --source=urag,urag_models,urag_server --branch -m unittest discover -v && coverage report
+      - name: Check retrieval plans before and after PostgreSQL statistics refresh
+        run: |
+          python -m bench.cold_plans
+          python -m bench.plans --count 5000 --width 5 --intersection
+          python -m bench.plans --count 5000 --width 40 --intersection
       - name: Build independent wheels and source distributions
         run: |
           for module in sdk model-service server; do
@@ -81,6 +86,7 @@ jobs:
       - run: docker compose stop api
       - run: docker compose run --rm -T check python -m bench.quality > quality.json
       - run: docker compose run --rm -T check python -m bench.quality --challenge > challenge.json
+      - run: docker compose run --rm -T check python -m bench.heldout --audit > heldout.json
       - run: docker compose run --rm -T check python -m bench.freshness > freshness.json
       - uses: actions/upload-artifact@v4
         with: {name: retrieval-evaluation, path: "*.json"}

@@ -6,6 +6,7 @@
 !sdk/src/urag/
 !sdk/src/urag/*.py
 !sdk/src/urag/schema.sql
+!sdk/src/urag/hnsw.sql
 !sdk/src/urag/py.typed
 !server/
 !server/pyproject.toml

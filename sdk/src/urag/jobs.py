@@ -4,14 +4,14 @@ from contextlib import suppress
 from psycopg.types.json import Jsonb
 
 from . import index
-from .runtime import code, digest, one, rows, uid
-from .types import Error
+from .runtime import code, digest, one, rows, uid, workload
+from .types import DocumentError, Error
 
 FINISHED = {"succeeded", "partial", "failed", "cancelled"}
 COUNTS = """SELECT status,count(*) AS n FROM er_item WHERE task=%s GROUP BY status"""
 
 
-async def enqueue(c, options, kb, kind, params, source=None, key=None, identity=None):
+async def enqueue(c, options, kb, kind, params, source=None, key=None, identity=None, *, inline=False):
     fp = digest([kind, params if kind != "rebuild" else None, source, identity])
     if key is not None:
         if not key or len(key) > 256:
@@ -23,11 +23,17 @@ async def enqueue(c, options, kb, kind, params, source=None, key=None, identity=
             if old["fingerprint"] != fp:
                 raise Error("key_conflict", 409)
             return old["id"], False
-    # All admissions serialize this short count/insert. No parsing or model call under this lock.
-    await c.execute("SELECT pg_advisory_xact_lock(413503)")
-    size = await one(c, "SELECT count(*) AS n FROM er_task WHERE status IN ('pending','running')")
-    if size["n"] >= options.queue_size:
-        raise Error("queue_full", 429)
+    if not inline:
+        tenant = (await one(c, "SELECT tenant FROM er_kb WHERE id=%s", (kb,), required=True))["tenant"]
+        await c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,1))", (tenant,))
+        size = await one(
+            c,
+            """SELECT count(*) AS n FROM er_task t JOIN er_kb k ON k.id=t.kb
+            WHERE k.tenant=%s AND t.status IN ('pending','running')""",
+            (tenant,),
+        )
+        if size["n"] >= options.queue_size:
+            raise Error("queue_full", 429)
     task = uid()
     await c.execute(
         """INSERT INTO er_task(id,kb,kind,source,options,request_key,fingerprint)
@@ -50,6 +56,8 @@ class Jobs:
     def __init__(self, sdk):
         self.sdk = sdk
         self.db, self.opts, self.stats = sdk.db, sdk.options, sdk.stats
+        # Limit whole large-file pipelines as well as the parser itself.
+        self.large = asyncio.Semaphore(self.opts.parse_concurrency)
         self.wake = asyncio.Event()
         self.stopping = False
         self.workers = []
@@ -80,6 +88,7 @@ class Jobs:
             raise Error("lost_lease", 409)
 
     async def heartbeat(self, task, runner):
+        workload.set("heartbeat")
         try:
             while True:
                 await asyncio.sleep(self.opts.lease_seconds / 3)
@@ -95,8 +104,15 @@ class Jobs:
         except Exception:
             runner.cancel()
 
-    async def process(self, task, key, payload, reader=None):
+    async def process(self, task, key, payload, reader=None, change=None, large=False):
+        if large or payload["format"] not in ("txt", "md"):
+            async with self.large:
+                return await self._process(task, key, payload, reader, change)
+        return await self._process(task, key, payload, reader, change)
+
+    async def _process(self, task, key, payload, reader=None, change=None):
         state, reason = "failed", None
+        isolated = False
         for attempt in range(self.opts.retries + 1):
             await self.check(task)
             try:
@@ -118,6 +134,7 @@ class Jobs:
                 break
             except Exception as exc:
                 reason = code(exc)
+                isolated = change is not None and isinstance(exc, DocumentError)
                 if isinstance(exc, Error) and exc.status < 500 and reason != "index_changed":
                     break
                 if attempt < self.opts.retries:
@@ -125,14 +142,20 @@ class Jobs:
         async with self.db.write(task["kb"]) as c:
             await index.fence(c, task)
             await c.execute(
-                """UPDATE er_item SET status=%s,error=%s,attempts=attempts+%s
+                """UPDATE er_item SET status=%s,error=%s,attempts=attempts+%s,isolated=%s
                   WHERE task=%s AND external_id=%s""",
-                (state, reason, attempt + 1, task["id"], key),
+                (state, reason, attempt + 1, isolated, task["id"], key),
             )
             if reason and task["kind"] != "rebuild":
                 await c.execute(
-                    "UPDATE er_doc SET error=%s WHERE task=%s AND external_id=%s",
-                    (reason, task["id"], key),
+                    """UPDATE er_doc SET error=%s,failed_change=coalesce(%s,failed_change)
+                       WHERE task=%s AND external_id=%s""",
+                    (
+                        reason,
+                        Jsonb(change.model_dump(mode="json")) if isolated else None,
+                        task["id"],
+                        key,
+                    ),
                 )
         if reason:
             self.stats.event("item_failed", task=task["id"], code=reason)
@@ -155,23 +178,17 @@ class Jobs:
                 self.opts.ingest_parallel,
                 max(1, (self.opts.pool_size - 2) // max(1, self.opts.workers)),
             )
-            group: list[dict] = []
-            for row in todo:
-                small = row["payload"]["format"] in ("txt", "md") and (row["bytes"] or 0) <= 16384
-                if group and (not small or len(group) >= width):
-                    await self.process_group(task, group)
-                    group = []
-                if small:
-                    group.append(row)
-                else:
-                    await self.process(task, row["external_id"], row["payload"])
-            if group:
-                await self.process_group(task, group)
-
-    async def process_group(self, task, group):
-        async with asyncio.TaskGroup() as batch:
-            for row in group:
-                batch.create_task(self.process(task, row["external_id"], row["payload"]))
+            for start in range(0, len(todo), width):
+                async with asyncio.TaskGroup() as batch:
+                    for row in todo[start : start + width]:
+                        batch.create_task(
+                            self.process(
+                                task,
+                                row["external_id"],
+                                row["payload"],
+                                large=(row["bytes"] or 0) > 16384,
+                            )
+                        )
 
     async def finish(self, task, error=None):
         async with self.db.write(task["kb"]) as c:
@@ -198,9 +215,14 @@ class Jobs:
                         "UPDATE er_edition SET retired_at=now() WHERE build=%s AND published_at IS NULL",
                         (task["id"],),
                     )
+            if task["kind"] != "rebuild":
+                await c.execute(
+                    "UPDATE er_edition SET retired_at=now() WHERE build=%s AND published_at IS NULL AND retired_at IS NULL",
+                    (task["id"],),
+                )
             if task["kind"] == "sync":
                 await self.sdk.syncer.finish(c, task, error)
-                if task.get("snapshot") and not error:
+                if task.get("snapshot") and "checkpoint" in task:
                     counts = {r["status"]: r["n"] for r in await rows(c, COUNTS, (task["id"],))}
             await c.execute(
                 """UPDATE er_task SET status=%s,error=%s,owner=NULL,lease_until=NULL,
@@ -223,6 +245,9 @@ class Jobs:
                 if (caller := asyncio.current_task()) and caller.cancelling():
                     raise
             except Exception as exc:
+                # Only isolated item failures can advance a completed scan.
+                # A failure of the scan or its commit invalidates its checkpoint.
+                task.pop("checkpoint", None)
                 await self.finish(task, code(exc))
         finally:
             beat.cancel()
@@ -230,6 +255,7 @@ class Jobs:
                 await beat
 
     async def work(self):
+        workload.set("ingest")
         while not self.stopping:
             self.wake.clear()
             try:

@@ -1,0 +1,1328 @@
+{
+  "baseline_fp32": {
+    "args": {
+      "progress": false,
+      "sizes": [
+        1024
+      ],
+      "parallel": [
+        4
+      ],
+      "rerank": 15,
+      "requests": 24,
+      "unique": 20,
+      "cache": "off",
+      "ingest_parallel": 8,
+      "exact_max_chunks": null,
+      "no_pairs": false,
+      "phases": [
+        "cold"
+      ]
+    },
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "runs": [
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "cold",
+        "ingest_docs_s": 38.76,
+        "latency_ms": {
+          "p50": 7654.82,
+          "p95": 10843.8,
+          "p99": 11363.78
+        },
+        "qps": 0.51,
+        "gold_matches": 24,
+        "counts": {
+          "model_calls": 48,
+          "authorize": 48,
+          "sparse": 24,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 346,
+          "rerank": 24,
+          "restore": 19,
+          "search": 24
+        },
+        "stage_ms": {
+          "model_calls": 3706.194,
+          "authorize": 0.912,
+          "sparse": 4.269,
+          "query_embed": 2077.798,
+          "dense": 19.221,
+          "fusion": 0.073,
+          "rerank": 5334.639,
+          "restore": 4.29,
+          "search": 7461.241
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": null,
+        "updates": 0,
+        "peak_rss_kib": 64420
+      }
+    ],
+    "models": {
+      "embedding": "gte-zh-cls-1ee1866e-v1",
+      "reranker": "bge-v2-m3-d9e3e081-v1",
+      "dimension": 768,
+      "ready": true,
+      "queued": 0,
+      "device": "cpu"
+    },
+    "db": {
+      "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "extversion": "0.8.0"
+    }
+  },
+  "dual_without_pruning_intermediate": {
+    "args": {
+      "progress": false,
+      "sizes": [
+        1024
+      ],
+      "parallel": [
+        4
+      ],
+      "rerank": 15,
+      "requests": 24,
+      "unique": 20,
+      "cache": "off",
+      "ingest_parallel": 8,
+      "exact_max_chunks": null,
+      "no_pairs": false,
+      "phases": [
+        "cold"
+      ]
+    },
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "runs": [
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "cold",
+        "ingest_docs_s": 38.84,
+        "latency_ms": {
+          "p50": 7179.64,
+          "p95": 9290.67,
+          "p99": 9314.01
+        },
+        "qps": 0.53,
+        "gold_matches": 24,
+        "counts": {
+          "model_calls": 48,
+          "authorize": 48,
+          "sparse": 24,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 346,
+          "rerank": 24,
+          "restore": 19,
+          "search": 24
+        },
+        "stage_ms": {
+          "model_calls": 3592.006,
+          "authorize": 0.916,
+          "sparse": 9.573,
+          "query_embed": 62.731,
+          "dense": 11.35,
+          "fusion": 0.08,
+          "rerank": 7121.292,
+          "restore": 1.726,
+          "search": 7205.231
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": null,
+        "updates": 0,
+        "peak_rss_kib": 63816
+      }
+    ],
+    "models": {
+      "embedding": "gte-zh-cls-1ee1866e-v1",
+      "reranker": "bge-v2-m3-d9e3e081-v1",
+      "dimension": 768,
+      "ready": true,
+      "queued": 0,
+      "device": "cpu"
+    },
+    "db": {
+      "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "extversion": "0.8.0"
+    }
+  },
+  "adaptive_intermediate": {
+    "args": {
+      "progress": false,
+      "sizes": [
+        1024
+      ],
+      "parallel": [
+        4
+      ],
+      "rerank": 15,
+      "requests": 24,
+      "unique": 20,
+      "cache": "off",
+      "ingest_parallel": 8,
+      "exact_max_chunks": null,
+      "adaptive": true,
+      "no_pairs": false,
+      "phases": [
+        "cold"
+      ]
+    },
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "runs": [
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "cold",
+        "ingest_docs_s": 38.3,
+        "latency_ms": {
+          "p50": 3166.67,
+          "p95": 7040.09,
+          "p99": 7911.96
+        },
+        "qps": 1.05,
+        "gold_matches": 24,
+        "counts": {
+          "model_calls": 48,
+          "authorize": 48,
+          "sparse": 24,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 188,
+          "rerank": 24,
+          "restore": 19,
+          "search": 24,
+          "rerank_pruned": 158
+        },
+        "stage_ms": {
+          "model_calls": 1753.233,
+          "authorize": 0.782,
+          "sparse": 38.129,
+          "query_embed": 74.951,
+          "dense": 14.232,
+          "fusion": 0.1,
+          "rerank": 3431.524,
+          "restore": 2.859,
+          "search": 3535.892
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": null,
+        "updates": 0,
+        "peak_rss_kib": 63828
+      }
+    ],
+    "models": {
+      "embedding": "gte-zh-cls-1ee1866e-v1",
+      "reranker": "bge-v2-m3-d9e3e081-v1",
+      "dimension": 768,
+      "ready": true,
+      "queued": 0,
+      "device": "cpu"
+    },
+    "db": {
+      "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "extversion": "0.8.0"
+    }
+  },
+  "fp32": {
+    "args": {
+      "progress": false,
+      "sizes": [
+        1024
+      ],
+      "parallel": [
+        4
+      ],
+      "rerank": 15,
+      "requests": 24,
+      "unique": 20,
+      "cache": "off",
+      "ingest_parallel": 8,
+      "exact_max_chunks": null,
+      "adaptive": true,
+      "no_pairs": false,
+      "phases": [
+        "cold"
+      ]
+    },
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "runs": [
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "cold",
+        "ingest_docs_s": 38.03,
+        "latency_ms": {
+          "p50": 3721.75,
+          "p95": 8309.38,
+          "p99": 8621.56
+        },
+        "qps": 0.93,
+        "gold_matches": 24,
+        "counts": {
+          "model_calls": 48,
+          "authorize": 48,
+          "sparse": 24,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 188,
+          "rerank": 24,
+          "rerank_pruned": 158,
+          "restore": 19,
+          "search": 24
+        },
+        "stage_ms": {
+          "model_calls": 1985.284,
+          "authorize": 0.906,
+          "sparse": 8.909,
+          "query_embed": 75.238,
+          "dense": 14.225,
+          "fusion": 0.089,
+          "rerank": 3895.341,
+          "restore": 2.716,
+          "search": 3992.394
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": null,
+        "updates": 0,
+        "peak_rss_kib": 63852
+      }
+    ],
+    "models": {
+      "embedding": "gte-zh-cls-1ee1866e-v1",
+      "reranker": "bge-v2-m3-d9e3e081-v1",
+      "dimension": 768,
+      "ready": true,
+      "queued": 0,
+      "device": "cpu"
+    },
+    "db": {
+      "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "extversion": "0.8.0"
+    }
+  },
+  "int8_before_join_change": {
+    "args": {
+      "progress": false,
+      "sizes": [
+        1024
+      ],
+      "parallel": [
+        4
+      ],
+      "rerank": 15,
+      "requests": 24,
+      "unique": 20,
+      "cache": "off",
+      "ingest_parallel": 8,
+      "exact_max_chunks": null,
+      "adaptive": true,
+      "no_pairs": false,
+      "phases": [
+        "cold",
+        "load"
+      ]
+    },
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "runs": [
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "cold",
+        "ingest_docs_s": 36.26,
+        "latency_ms": {
+          "p50": 701.82,
+          "p95": 63048.07,
+          "p99": 63574.88
+        },
+        "qps": 0.37,
+        "gold_matches": 24,
+        "counts": {
+          "model_calls": 48,
+          "authorize": 48,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "sparse": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 188,
+          "rerank": 24,
+          "rerank_pruned": 158,
+          "restore": 19,
+          "search": 24
+        },
+        "stage_ms": {
+          "model_calls": 420.218,
+          "authorize": 0.664,
+          "query_embed": 66.462,
+          "sparse": 44.791,
+          "dense": 5956.549,
+          "fusion": 0.085,
+          "rerank": 773.983,
+          "restore": 1.642,
+          "search": 10570.971
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": null,
+        "updates": 0,
+        "peak_rss_kib": 64204
+      },
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "load",
+        "ingest_docs_s": 36.26,
+        "latency_ms": {
+          "p50": 1168.43,
+          "p95": 2876.16,
+          "p99": 2877.43
+        },
+        "qps": 2.77,
+        "gold_matches": 24,
+        "counts": {
+          "parse": 39,
+          "reuse_lookup": 39,
+          "model_calls": 88,
+          "ingest_embed": 40,
+          "write": 40,
+          "discovery_to_publish": 40,
+          "task_succeeded": 40,
+          "authorize": 48,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "sparse": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 188,
+          "rerank": 24,
+          "rerank_pruned": 158,
+          "restore": 19,
+          "search": 24,
+          "change_to_publish": 40,
+          "change_to_discovery": 40,
+          "run_sync": 40
+        },
+        "stage_ms": {
+          "parse": 0.434,
+          "model_calls": 379.296,
+          "ingest_embed": 38.544,
+          "write": 1.45,
+          "discovery_to_publish": 61.724,
+          "authorize": 0.713,
+          "query_embed": 49.843,
+          "sparse": 7.848,
+          "dense": 11.668,
+          "fusion": 0.073,
+          "rerank": 1276.69,
+          "restore": 1.617,
+          "search": 1347.315,
+          "change_to_publish": 71.012,
+          "change_to_discovery": 9.289,
+          "run_sync": 67.104
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": {
+          "p50": 67.79,
+          "p95": 98.31,
+          "p99": 116.2
+        },
+        "updates": 40,
+        "peak_rss_kib": 64204
+      }
+    ],
+    "models": {
+      "embedding": "gte-zh-cls-1ee1866e-v1",
+      "reranker": "bge-v2-m3-d9e3e081-v1-ort-int8-v4",
+      "dimension": 768,
+      "ready": true,
+      "queued": 0,
+      "device": "cpu"
+    },
+    "db": {
+      "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "extversion": "0.8.0"
+    }
+  },
+  "int8": {
+    "args": {
+      "progress": false,
+      "sizes": [
+        1024
+      ],
+      "parallel": [
+        4
+      ],
+      "rerank": 15,
+      "requests": 24,
+      "unique": 20,
+      "cache": "off",
+      "ingest_parallel": 8,
+      "exact_max_chunks": null,
+      "adaptive": true,
+      "no_pairs": false,
+      "phases": [
+        "cold",
+        "load"
+      ]
+    },
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "runs": [
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "cold",
+        "ingest_docs_s": 36.43,
+        "latency_ms": {
+          "p50": 1126.21,
+          "p95": 2705.38,
+          "p99": 2731.33
+        },
+        "qps": 2.86,
+        "gold_matches": 24,
+        "counts": {
+          "model_calls": 48,
+          "authorize": 48,
+          "sparse": 24,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 188,
+          "rerank": 24,
+          "rerank_pruned": 158,
+          "restore": 19,
+          "search": 24
+        },
+        "stage_ms": {
+          "model_calls": 629.517,
+          "authorize": 0.891,
+          "sparse": 39.248,
+          "query_embed": 74.232,
+          "dense": 41.565,
+          "fusion": 0.077,
+          "rerank": 1184.811,
+          "restore": 2.077,
+          "search": 1307.711
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": null,
+        "updates": 0,
+        "peak_rss_kib": 64128
+      },
+      {
+        "size": 1024,
+        "parallel": 4,
+        "phase": "load",
+        "ingest_docs_s": 36.43,
+        "latency_ms": {
+          "p50": 1212.26,
+          "p95": 3427.11,
+          "p99": 3447.19
+        },
+        "qps": 2.55,
+        "gold_matches": 24,
+        "counts": {
+          "parse": 42,
+          "reuse_lookup": 42,
+          "model_calls": 91,
+          "ingest_embed": 43,
+          "write": 43,
+          "discovery_to_publish": 43,
+          "task_succeeded": 43,
+          "authorize": 48,
+          "sparse": 24,
+          "query_embed": 24,
+          "dense_exact": 24,
+          "dense": 24,
+          "fusion": 24,
+          "rerank_pairs": 188,
+          "rerank": 24,
+          "rerank_pruned": 158,
+          "restore": 19,
+          "search": 24,
+          "change_to_publish": 43,
+          "change_to_discovery": 43,
+          "run_sync": 43
+        },
+        "stage_ms": {
+          "parse": 0.479,
+          "model_calls": 395.335,
+          "ingest_embed": 43.578,
+          "write": 1.557,
+          "discovery_to_publish": 67.741,
+          "authorize": 0.663,
+          "sparse": 39.598,
+          "query_embed": 73.173,
+          "dense": 42.251,
+          "fusion": 0.093,
+          "rerank": 1347.746,
+          "restore": 1.786,
+          "search": 1470.49,
+          "change_to_publish": 76.628,
+          "change_to_discovery": 8.887,
+          "run_sync": 73.499
+        },
+        "cache_hits": {
+          "vector": 0.0,
+          "result": 0.0,
+          "score": 0.0,
+          "pair": 0.0
+        },
+        "visibility_ms": {
+          "p50": 71.06,
+          "p95": 121.74,
+          "p99": 146.45
+        },
+        "updates": 43,
+        "peak_rss_kib": 64128
+      }
+    ],
+    "models": {
+      "embedding": "gte-zh-cls-1ee1866e-v1",
+      "reranker": "bge-v2-m3-d9e3e081-v1-ort-int8-v4",
+      "dimension": 768,
+      "ready": true,
+      "queued": 0,
+      "device": "cpu"
+    },
+    "db": {
+      "postgres": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "extversion": "0.8.0"
+    }
+  },
+  "plans": {
+    "synthetic_vectors": 5000,
+    "width": 200,
+    "plans": {
+      "sparse": {
+        "rows": 1,
+        "execution_ms": 0.275,
+        "planning_ms": 0.885,
+        "max_loops": 50,
+        "shared_hits": 65,
+        "operators": [
+          "Limit ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Hash Join ",
+          "Seq Scan er_edition",
+          "Hash ",
+          "Seq Scan er_doc",
+          "Seq Scan er_kb",
+          "Seq Scan er_source",
+          "Sort ",
+          "Aggregate ",
+          "Nested Loop ",
+          "Aggregate ",
+          "CTE Scan ",
+          "WindowAgg ",
+          "Sort ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Append ",
+          "Nested Loop ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "Bitmap Index Scan er_chunk_shared_terms_idx",
+          "CTE Scan ",
+          "Nested Loop ",
+          "CTE Scan ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "Bitmap Index Scan er_chunk_shared_edition_parent_idx",
+          "Aggregate ",
+          "Function Scan ",
+          "Memoize ",
+          "Function Scan "
+        ]
+      },
+      "common": {
+        "rows": 200,
+        "execution_ms": 14.503,
+        "planning_ms": 0.377,
+        "max_loops": 2500,
+        "shared_hits": 17655,
+        "operators": [
+          "Limit ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Hash Join ",
+          "Seq Scan er_edition",
+          "Hash ",
+          "Seq Scan er_doc",
+          "Seq Scan er_kb",
+          "Seq Scan er_source",
+          "Sort ",
+          "Aggregate ",
+          "Nested Loop ",
+          "Aggregate ",
+          "CTE Scan ",
+          "WindowAgg ",
+          "Sort ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Append ",
+          "Nested Loop ",
+          "CTE Scan ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "Bitmap Index Scan er_chunk_shared_edition_parent_idx",
+          "Nested Loop ",
+          "CTE Scan ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "Bitmap Index Scan er_chunk_shared_edition_parent_idx",
+          "Aggregate ",
+          "Function Scan ",
+          "Memoize ",
+          "Function Scan "
+        ]
+      },
+      "dense": {
+        "rows": 40,
+        "execution_ms": 1.79,
+        "planning_ms": 0.233,
+        "max_loops": 79,
+        "shared_hits": 707,
+        "operators": [
+          "Limit ",
+          "Nested Loop ",
+          "Index Scan er_chunk_shared_embedding_idx",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Seq Scan er_edition",
+          "Subquery Scan ",
+          "Seq Scan er_doc",
+          "Seq Scan er_kb",
+          "Seq Scan er_source"
+        ]
+      },
+      "exact": {
+        "rows": 40,
+        "execution_ms": 3.343,
+        "planning_ms": 0.238,
+        "max_loops": 50,
+        "shared_hits": 2655,
+        "operators": [
+          "Limit ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Hash Join ",
+          "Seq Scan er_edition",
+          "Hash ",
+          "Seq Scan er_doc",
+          "Seq Scan er_kb",
+          "Seq Scan er_source",
+          "Sort ",
+          "Nested Loop ",
+          "CTE Scan ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "Bitmap Index Scan er_chunk_shared_edition_parent_idx"
+        ]
+      }
+    }
+  },
+  "late_intersection": {
+    "synthetic_vectors": 50000,
+    "width": 40,
+    "plans": {
+      "verified_top5": [
+        49991,
+        49993,
+        49995,
+        49997,
+        49999
+      ],
+      "intersection": {
+        "rows": 40,
+        "execution_ms": 266.753,
+        "planning_ms": 0.501,
+        "max_loops": 25000,
+        "shared_hits": 26105,
+        "operators": [
+          "Limit ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Hash Join ",
+          "Seq Scan er_edition",
+          "Hash ",
+          "Seq Scan er_doc",
+          "Seq Scan er_kb",
+          "Seq Scan er_source",
+          "Sort ",
+          "Aggregate ",
+          "Nested Loop ",
+          "Aggregate ",
+          "CTE Scan ",
+          "WindowAgg ",
+          "Sort ",
+          "Nested Loop ",
+          "Nested Loop ",
+          "Append ",
+          "Nested Loop ",
+          "CTE Scan ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "BitmapAnd ",
+          "Bitmap Index Scan er_chunk_shared_edition_parent_idx",
+          "Bitmap Index Scan er_chunk_shared_terms_idx",
+          "Nested Loop ",
+          "CTE Scan ",
+          "Bitmap Heap Scan er_chunk_shared",
+          "Bitmap Index Scan er_chunk_shared_edition_parent_idx",
+          "Aggregate ",
+          "Function Scan ",
+          "Memoize ",
+          "Function Scan "
+        ]
+      }
+    }
+  },
+  "graph": {
+    "chunks": 100000,
+    "queries": 20,
+    "recall10": 1.0,
+    "build_s": 31.4,
+    "bytes": 409608192,
+    "p95_ms": [
+      235.99,
+      3.32
+    ],
+    "exact_ann_ms": [
+      [
+        288.42,
+        235.99,
+        198.2,
+        210.89,
+        196.04,
+        218.23,
+        195.92,
+        187.6,
+        200.17,
+        200.73,
+        185.14,
+        188.82,
+        192.92,
+        184.87,
+        199.15,
+        193.18,
+        219.0,
+        194.91,
+        208.14,
+        208.83
+      ],
+      [
+        2.74,
+        2.53,
+        2.53,
+        2.35,
+        2.65,
+        2.8,
+        2.25,
+        2.21,
+        2.38,
+        2.64,
+        2.32,
+        2.69,
+        2.62,
+        4.47,
+        2.73,
+        2.6,
+        2.45,
+        2.74,
+        3.32,
+        2.75
+      ]
+    ]
+  },
+  "exact_smoke": {
+    "synthetic": true,
+    "dimensions": 768,
+    "acl_fraction": 0.5,
+    "runs": [
+      {
+        "chunks": 10000,
+        "documents": 100,
+        "sql_ms": [
+          4.35,
+          4.147,
+          4.296
+        ],
+        "chunk_bytes": 44687360
+      }
+    ]
+  },
+  "development_fp32": {
+    "keyword": {
+      "metrics": {
+        "recall": 1.0,
+        "precision": 0.54167,
+        "all_sources": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "false_positive": 0.75
+      },
+      "missed": [
+        12,
+        13,
+        14
+      ],
+      "leaders": [
+        0.7071068,
+        0.46291,
+        0.5976143,
+        0.4082483,
+        0.5345225,
+        0.6546537,
+        0.6030227,
+        0.7071068,
+        0.5547002,
+        0.7071068,
+        0.6416889,
+        0.6324555,
+        0.4714045,
+        0.3922323,
+        0.5,
+        null
+      ]
+    },
+    "vector": {
+      "metrics": {
+        "recall": 0.95833,
+        "precision": 0.33333,
+        "all_sources": 0.91667,
+        "mrr": 0.95833,
+        "ndcg": 0.93701,
+        "false_positive": 1.0
+      },
+      "missed": [
+        5,
+        12,
+        13,
+        14,
+        15
+      ],
+      "leaders": [
+        0.6851705,
+        0.6327639,
+        0.7815952,
+        0.5238578,
+        0.7423314,
+        0.6927137,
+        0.6583022,
+        0.7679262,
+        0.738471,
+        0.7908289,
+        0.7879729,
+        0.7767301,
+        0.5149961,
+        0.6194012,
+        0.6992047,
+        0.5409473
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "recall": 1.0,
+        "precision": 0.47222,
+        "all_sources": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "false_positive": 0.75
+      },
+      "missed": [
+        12,
+        13,
+        14
+      ],
+      "leaders": [
+        0.7071068,
+        0.46291,
+        0.6879931,
+        0.4082483,
+        0.631902,
+        0.5976143,
+        0.6030227,
+        0.7071068,
+        0.6263872,
+        0.7071068,
+        0.6971042,
+        0.681043,
+        0.4714045,
+        0.4562875,
+        0.5111196,
+        null
+      ]
+    },
+    "rerank": {
+      "metrics": {
+        "recall": 1.0,
+        "precision": 0.76389,
+        "all_sources": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "false_positive": 0.25
+      },
+      "missed": [
+        14
+      ],
+      "leaders": [
+        0.9463128,
+        0.5269569,
+        0.9815647,
+        0.6399993,
+        0.9761771,
+        0.9420246,
+        0.9279733,
+        0.9929786,
+        0.9554577,
+        0.9642748,
+        0.9768858,
+        0.9889678,
+        null,
+        null,
+        0.894542,
+        null
+      ]
+    }
+  },
+  "audit_fp32": {
+    "keyword": {
+      "metrics": {
+        "recall": 0.79167,
+        "precision": 0.61111,
+        "all_sources": 0.75,
+        "mrr": 0.83333,
+        "ndcg": 0.8011,
+        "false_positive": 0.75
+      },
+      "missed": [
+        4,
+        5,
+        11,
+        12,
+        13,
+        15
+      ],
+      "leaders": [
+        0.5,
+        0.4082483,
+        0.3535534,
+        0.5345225,
+        null,
+        null,
+        0.6324555,
+        0.6201737,
+        0.5,
+        0.6123724,
+        0.4850713,
+        0.4364358,
+        0.7071068,
+        0.5773503,
+        null,
+        0.5345225
+      ]
+    },
+    "vector": {
+      "metrics": {
+        "recall": 0.91667,
+        "precision": 0.33333,
+        "all_sources": 0.91667,
+        "mrr": 0.81944,
+        "ndcg": 0.84424,
+        "false_positive": 1.0
+      },
+      "missed": [
+        0,
+        12,
+        13,
+        14,
+        15
+      ],
+      "leaders": [
+        0.6132373,
+        0.5715756,
+        0.6959397,
+        0.5335166,
+        0.6425529,
+        0.5736972,
+        0.7133973,
+        0.6857694,
+        0.7408944,
+        0.8226953,
+        0.7792408,
+        0.7405353,
+        0.6322721,
+        0.7478139,
+        0.4130669,
+        0.6276731
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "recall": 1.0,
+        "precision": 0.69444,
+        "all_sources": 1.0,
+        "mrr": 0.95833,
+        "ndcg": 0.96924,
+        "false_positive": 0.75
+      },
+      "missed": [
+        12,
+        13,
+        15
+      ],
+      "leaders": [
+        0.4474818,
+        0.4082483,
+        0.4775889,
+        0.5345225,
+        0.4893612,
+        0.390996,
+        0.6324555,
+        0.6201737,
+        0.6298492,
+        0.7467075,
+        0.6846298,
+        0.6293361,
+        0.7071068,
+        0.6397342,
+        null,
+        0.5345225
+      ]
+    },
+    "rerank": {
+      "metrics": {
+        "recall": 1.0,
+        "precision": 0.79167,
+        "all_sources": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "false_positive": 0.5
+      },
+      "missed": [
+        13,
+        15
+      ],
+      "leaders": [
+        0.8659794,
+        0.2943734,
+        0.612572,
+        0.939736,
+        0.4467793,
+        0.1345306,
+        0.9668531,
+        0.9554764,
+        0.9798323,
+        0.9952555,
+        0.965813,
+        0.9187734,
+        null,
+        0.9687299,
+        null,
+        0.6874129
+      ]
+    }
+  },
+  "audit_int8": {
+    "keyword": {
+      "metrics": {
+        "recall": 0.79167,
+        "precision": 0.61111,
+        "all_sources": 0.75,
+        "mrr": 0.83333,
+        "ndcg": 0.8011,
+        "false_positive": 0.75
+      },
+      "missed": [
+        4,
+        5,
+        11,
+        12,
+        13,
+        15
+      ],
+      "leaders": [
+        0.5,
+        0.4082483,
+        0.3535534,
+        0.5345225,
+        null,
+        null,
+        0.6324555,
+        0.6201737,
+        0.5,
+        0.6123724,
+        0.4850713,
+        0.4364358,
+        0.7071068,
+        0.5773503,
+        null,
+        0.5345225
+      ]
+    },
+    "vector": {
+      "metrics": {
+        "recall": 0.91667,
+        "precision": 0.33333,
+        "all_sources": 0.91667,
+        "mrr": 0.81944,
+        "ndcg": 0.84424,
+        "false_positive": 1.0
+      },
+      "missed": [
+        0,
+        12,
+        13,
+        14,
+        15
+      ],
+      "leaders": [
+        0.6132373,
+        0.5715756,
+        0.6959397,
+        0.5335166,
+        0.6425529,
+        0.5736972,
+        0.7133973,
+        0.6857694,
+        0.7408944,
+        0.8226953,
+        0.7792408,
+        0.7405353,
+        0.6322721,
+        0.7478139,
+        0.4130669,
+        0.6276731
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "recall": 1.0,
+        "precision": 0.69444,
+        "all_sources": 1.0,
+        "mrr": 0.95833,
+        "ndcg": 0.96924,
+        "false_positive": 0.75
+      },
+      "missed": [
+        12,
+        13,
+        15
+      ],
+      "leaders": [
+        0.4474818,
+        0.4082483,
+        0.4775889,
+        0.5345225,
+        0.4893612,
+        0.390996,
+        0.6324555,
+        0.6201737,
+        0.6298492,
+        0.7467075,
+        0.6846298,
+        0.6293361,
+        0.7071068,
+        0.6397342,
+        null,
+        0.5345225
+      ]
+    },
+    "rerank": {
+      "metrics": {
+        "recall": 0.91667,
+        "precision": 0.70833,
+        "all_sources": 0.91667,
+        "mrr": 0.91667,
+        "ndcg": 0.91667,
+        "false_positive": 0.5
+      },
+      "missed": [
+        5,
+        13,
+        15
+      ],
+      "leaders": [
+        0.8264628,
+        0.2069595,
+        0.5293101,
+        0.9214106,
+        0.3339031,
+        null,
+        0.9569581,
+        0.8909119,
+        0.9752663,
+        0.9953241,
+        0.943023,
+        0.9013882,
+        null,
+        0.9441363,
+        null,
+        0.7627891
+      ]
+    }
+  },
+  "batch_invariance": {
+    "model": "bge-v2-m3-d9e3e081-v1-ort-int8-v4",
+    "scores": [
+      0.8833433389663696,
+      0.11006125062704086,
+      0.031131044030189514,
+      0.0005222486797720194,
+      0.0014843307435512543,
+      4.091751907253638e-05,
+      0.001066550612449646,
+      5.80444248043932e-05
+    ],
+    "max_drift": 0.0,
+    "comparisons": 24
+  }
+}

@@ -9,6 +9,7 @@ from collections import defaultdict
 
 from urag import RAG, Identity, Knowledge, Options, Query
 from urag.runtime import uid
+from urag.types import Config, Retrieval
 
 from .corpus import CASES, CHALLENGE, corpus
 from .performance import percentiles
@@ -47,14 +48,23 @@ def report(samples):
     }
 
 
-async def run(size, k):
+async def run(size, k, rerank):
     actor = Identity(tenant=uid(), user="judge", admin=True)
     opts = Options(cache_size=0, vector_reuse=False, scheduler=False, tick=0.05)
     async with RAG(options=opts) as sdk:
         health = await sdk.health()
         assert health["ready"], health
         models = next(iter(health["models"].values()))
-        kb = (await sdk.create(actor, Knowledge(name="rerank-benchmark", acl=["*"])))["id"]
+        kb = (
+            await sdk.create(
+                actor,
+                Knowledge(
+                    name="rerank-benchmark",
+                    acl=["*"],
+                    config=Config(retrieval=Retrieval(rerank=rerank)),
+                ),
+            )
+        )["id"]
         try:
             docs = corpus(size)
             for i in range(0, size, 100):
@@ -91,7 +101,14 @@ async def run(size, k):
                 mode: report([row for group in sets.values() for row in group[mode]["samples"]])
                 for mode in ("full", "adaptive")
             }
-            return {"models": models, "size": size, "k": k, "summary": summary, "sets": sets}
+            return {
+                "models": models,
+                "size": size,
+                "rerank": rerank,
+                "k": k,
+                "summary": summary,
+                "sets": sets,
+            }
         finally:
             await sdk.delete_kb(actor, kb)
 
@@ -100,7 +117,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--size", type=int, default=16)
     parser.add_argument("--k", type=int, default=3)
+    parser.add_argument("--rerank", type=int, default=Retrieval().rerank)
     args = parser.parse_args()
     if args.size < 16 or not 1 <= args.k <= 100:
         parser.error("require at least 16 documents and 1 <= k <= 100")
-    print(json.dumps(asyncio.run(run(args.size, args.k)), ensure_ascii=False))
+    print(json.dumps(asyncio.run(run(args.size, args.k, args.rerank)), ensure_ascii=False))

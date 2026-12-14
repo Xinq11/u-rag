@@ -60,13 +60,31 @@ async def main(args):
 
 async def measure(args, dsn, schema):
     actor = Identity(tenant="probe-" + uid(), user="tester", admin=True)
-    opts = Options(scheduler=False, tick=0.05, model_seconds=60, request_seconds=90, result_cache=False)
+    opts = Options(
+        partition_on_create=False,
+        scheduler=False,
+        tick=0.05,
+        model_seconds=60,
+        request_seconds=90,
+        result_cache=False,
+    )
     data = corpus(max(args.sizes))
     results = []
     async with RAG(dsn, options=opts) as sdk:
         async with sdk.db.pool.connection() as db:
+            from pathlib import Path
+
+            from urag import runtime
+
+            await db.execute("CREATE TABLE er_chunk_shared PARTITION OF er_chunk DEFAULT")
+            await db.execute(
+                Path(runtime.__file__)
+                .with_name("hnsw.sql")
+                .read_text()
+                .replace("ON er_chunk ", "ON er_chunk_shared ")
+            )
             index = sql.Identifier(schema, "er_dense")
-            table = sql.Identifier(schema, "er_chunk")
+            table = sql.Identifier(schema, "er_chunk_shared")
             if args.expanded:
                 await db.execute(sql.SQL("ALTER INDEX {} SET (m=32,ef_construction=160)").format(index))
             else:
@@ -132,7 +150,7 @@ async def measure(args, dsn, schema):
                     (key,),
                 )
                 usage = await sdk.db.get("""SELECT pg_relation_size('er_dense') AS index_bytes,
-                             pg_table_size('er_chunk') AS table_bytes""")
+                             pg_table_size('er_chunk_shared') AS table_bytes""")
                 opts.exact_max_chunks = None
                 truth = [await candidates(q) for q in queries]
                 for ef in [None, *args.ef]:

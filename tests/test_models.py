@@ -1,7 +1,10 @@
+import asyncio
 import hashlib
 import os
 import secrets
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -31,6 +34,202 @@ class StubEngine:
 
 
 class ModelInterfaces(unittest.IsolatedAsyncioTestCase):
+    async def test_disconnect_cancels_inference_before_response(self):
+        started, cancelled = asyncio.Event(), asyncio.Event()
+
+        class Blocked:
+            reranker = BGE
+
+            async def rerank(self, query, texts):
+                started.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cancelled.set()
+
+        body = b'{"query":"q","texts":["x"]}'
+        scope = dict(
+            type="http",
+            method="POST",
+            path="/rerank",
+            query_string=b"",
+            headers=[
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+            ],
+        )
+        events = asyncio.Queue()
+        events.put_nowait(dict(type="http.request", body=body))
+        with (
+            patch.dict(os.environ, {"MODEL_TOKEN": ""}),
+            patch.object(app.state, "model", Blocked(), create=True),
+        ):
+            request = asyncio.create_task(app(scope, events.get, asyncio.Queue().put))
+            try:
+                await asyncio.wait_for(started.wait(), 1)
+                events.put_nowait(dict(type="http.disconnect"))
+                await asyncio.wait_for(cancelled.wait(), 1)
+                await asyncio.wait_for(request, 1)
+            finally:
+                request.cancel()
+                await asyncio.gather(request, return_exceptions=True)
+
+    async def test_deadlines_bound_remote_calls_without_leaking_into_later_requests(self):
+        remote = Remote()
+        await remote.close()
+        seen = []
+
+        def respond(request):
+            seen.append((request.url.path, request.headers.get("X-URAG-Timeout-Ms")))
+            return httpx.Response(504)
+
+        async with httpx.AsyncClient(
+            base_url="http://models", transport=httpx.MockTransport(respond)
+        ) as client:
+            remote.client = client
+            inference = Inference([remote], Options(model_seconds=2), Stats())
+            for q in [None, "q"]:
+                with self.assertRaisesRegex(Error, "_timeout"):
+                    await inference.call(remote, ["text"], query=q)
+            with self.assertRaises(TimeoutError):
+                await remote.rerank("direct", ["text"])
+            self.assertEqual([p for p, _ in seen], ["/embed", "/rerank", "/rerank"])
+            for _, deadline in seen[:2]:
+                self.assertTrue(0 < int(deadline) <= 2000)
+            self.assertIsNone(seen[-1][1])
+
+    async def test_relative_budget_survives_model_host_clock_skew(self):
+        skew = 0
+
+        async def skewed(scope, receive, send):
+            with patch("time.time", return_value=time.time() + skew):
+                await app(scope, receive, send)
+
+        with patch("urag_models.local.Engine", StubEngine), patch.dict(os.environ, {"MODEL_TOKEN": ""}):
+            remote = Remote()
+            await remote.close()
+            async with (
+                app.router.lifespan_context(app),
+                httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=skewed), base_url="http://models"
+                ) as client,
+            ):
+                remote.client = client
+                inf = Inference([remote], Options(model_seconds=1), Stats())
+                for skew in (60, 60, 60, 60, -60):
+                    with self.subTest(seconds=skew):
+                        self.assertEqual(await inf.call(remote, ["x"], query="q"), [0.001])
+                self.assertFalse(inf.open_until)
+
+    async def test_exhausted_caller_budgets_do_not_open_model_circuit(self):
+        from urag.runtime import RequestExpired, time_budget
+
+        remote = Remote()
+        await remote.close()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda r: httpx.Response(504)), base_url="http://models"
+        ) as client:
+            remote.client = client
+            inf = Inference([remote], Options(model_seconds=10), Stats())
+            for _ in range(5):
+                async with time_budget(1):
+                    with self.assertRaises(RequestExpired):
+                        await inf.call(remote, ["x"])
+            self.assertFalse(inf.open_until)
+            self.assertEqual(inf.stats.counts["query_embed_request_timeout"], 5)
+
+    async def test_expired_and_abandoned_microbatches_never_reach_engine(self):
+        started, release = threading.Event(), threading.Event()
+        calls = []
+
+        class Slow(StubEngine):
+            def infer(self, texts, query=None):
+                calls.extend(texts)
+                started.set()
+                release.wait(3)
+                return super().infer(texts, query)
+
+        with (
+            patch("urag_models.local.Engine", Slow),
+            patch.dict(os.environ, {"MODEL_TOKEN": "", "RERANK_BATCH": "1"}),
+        ):
+            async with (
+                app.router.lifespan_context(app),
+                httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app), base_url="http://models"
+                ) as client,
+            ):
+
+                async def encode(deadline):
+                    return await client.post(
+                        "/embed",
+                        json={"texts": ["stale"]},
+                        headers={"X-URAG-Timeout-Ms": str(deadline)},
+                    )
+
+                self.assertEqual((await encode("invalid")).status_code, 400)
+                self.assertEqual((await encode(0)).status_code, 504)
+                try:
+                    request = asyncio.create_task(
+                        client.post(
+                            "/rerank",
+                            json={"query": "q", "texts": ["first", "second", "third"]},
+                            headers={"X-URAG-Timeout-Ms": "250"},
+                        )
+                    )
+                    self.assertTrue(await asyncio.to_thread(started.wait, 1))
+                    # The embed worker can submit work behind the active CPU batch.
+                    self.assertEqual((await encode(50)).status_code, 504)
+                    self.assertEqual((await request).status_code, 504)
+                finally:
+                    release.set()
+                await asyncio.wait_for(
+                    asyncio.gather(*(q.join() for q in app.state.model.queues.values())), 1
+                )
+                self.assertEqual(calls, ["first"])
+                self.assertEqual(
+                    (await client.post("/embed", json={"texts": ["live"]})).status_code, 200
+                )
+                self.assertEqual(calls, ["first", "live"])
+
+    async def test_model_budget_counts_body_read_time(self):
+        async def slow_body():
+            await asyncio.sleep(0.05)
+            yield b'{"texts":["text"]}'
+
+        with (
+            patch("urag_models.local.Engine", StubEngine),
+            patch.dict(os.environ, {"MODEL_TOKEN": ""}),
+            patch.object(StubEngine, "infer") as infer,
+        ):
+            async with (
+                app.router.lifespan_context(app),
+                httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app), base_url="http://models"
+                ) as client,
+            ):
+                reply = await client.post(
+                    "/embed",
+                    content=slow_body(),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Content-Length": "18",
+                        "X-URAG-Timeout-Ms": "10",
+                    },
+                )
+                self.assertEqual(reply.status_code, 504)
+                infer.assert_not_called()
+
+    async def test_malformed_microbatch_does_not_deliver_partial_results(self):
+        with (
+            patch("urag_models.local.Engine", StubEngine),
+            patch.object(StubEngine, "infer", return_value=[0.1]),
+            patch.dict(os.environ, {"RERANK_BATCH": "4"}),
+        ):
+            async with app.router.lifespan_context(app):
+                with self.assertRaisesRegex(RuntimeError, "inference_failed"):
+                    await app.state.model.rerank("q", ["first", "second"])
+
     async def test_quantized_service_has_a_separate_wire_identity(self):
         self.assertEqual(BGE_INT8, weights.BGE_INT8)
         with (

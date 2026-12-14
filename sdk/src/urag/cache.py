@@ -8,7 +8,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Protocol
 
-from .runtime import digest, dump
+from .runtime import RequestExpired, deadline, digest, dump
 
 
 class Shared(Protocol):
@@ -19,6 +19,7 @@ class Shared(Protocol):
 @dataclass
 class _Flight:
     task: asyncio.Task
+    expires: float | None
     waiters: int = 0
 
 
@@ -29,22 +30,26 @@ class Cache:
         self.stats = stats
         self.shared = shared
         self.values = OrderedDict()
+        self.pairs = OrderedDict()
         self.flights: dict[str, _Flight] = {}
 
     def clear(self):
         self.values.clear()
+        self.pairs.clear()
 
     def _local(self, key):
-        item = self.values.pop(key, None)
+        cache = self.pairs if key.startswith("pair:") else self.values
+        item = cache.pop(key, None)
         if item and item[0] > time.monotonic():
-            self.values[key] = item
+            cache[key] = item
             return item[1]
         return None
 
     def _remember(self, key, value):
-        self.values[key] = (time.monotonic() + self.ttl, value)
-        while len(self.values) > self.capacity:
-            self.values.popitem(last=False)
+        cache = self.pairs if key.startswith("pair:") else self.values
+        cache[key] = (time.monotonic() + self.ttl, value)
+        while len(cache) > self.capacity:
+            cache.popitem(last=False)
 
     async def _get(self, key):
         value = self._local(key)
@@ -75,10 +80,30 @@ class Cache:
 
     async def score_pairs(self, identity, texts, predict):
         """Reuse independent scores locally on a whole-batch miss. One call for all new pairs."""
-        prefix = "pair:" + digest(identity) + ":"
+        prefix = "pair:urag:v4:" + digest(identity) + ":"
         keys = [prefix + digest(text.encode()) for text in texts]
         scores = [self._local(key) for key in keys]
         missing = [i for i, score in enumerate(scores) if score is None]
+        mget = getattr(self.shared, "mget", None)
+        if missing and mget:
+            try:
+                async with asyncio.timeout(0.05):
+                    values = await mget([keys[i] for i in missing])
+                for i, raw in zip(missing, values, strict=True):
+                    if raw is None:
+                        continue
+                    record = json.loads(raw)
+                    value = record["data"]
+                    if (
+                        isinstance(value, (float, int))
+                        and 0 <= value <= 1
+                        and record["checksum"] == digest([keys[i], value])
+                    ):
+                        scores[i] = value
+                        self._remember(keys[i], value)
+            except Exception:
+                self.stats.counts["cache_errors"] += 1
+            missing = [i for i in missing if scores[i] is None]
         self.stats.counts["pair_lookup"] += len(keys)
         self.stats.counts["pair_hit"] += len(keys) - len(missing)
         if missing:
@@ -86,12 +111,23 @@ class Cache:
             for i, value in zip(missing, values, strict=True):
                 scores[i] = value
                 self._remember(keys[i], value)
+            pipeline = getattr(self.shared, "pipeline", None)
+            if pipeline:
+                try:
+                    async with asyncio.timeout(0.05):
+                        async with pipeline(transaction=False) as pipe:
+                            for i in missing:
+                                entry = {"checksum": digest([keys[i], scores[i]]), "data": scores[i]}
+                                pipe.set(keys[i], dump(entry), ex=self.ttl)
+                            await pipe.execute()
+                except Exception:
+                    self.stats.counts["cache_errors"] += 1
         return scores
 
     async def compute(self, name, identity, fn, *, retain=True):
         if not self.capacity:
             return await fn()
-        key = "evident:v2:" + name + ":" + digest(identity)
+        key = "urag:v4:" + name + ":" + digest(identity)
         if retain:
             self.stats.counts[name + "_lookup"] += 1
             value = await self._get(key)
@@ -109,24 +145,32 @@ class Cache:
                 await self._put(key, result)
             return result
 
-        flight = self.flights.get(key)
-        if flight is None:
-            flight = _Flight(asyncio.create_task(run()))
-            flight.task.add_done_callback(lambda t: not t.cancelled() and t.exception())
-            self.flights[key] = flight
-        else:
-            self.stats.counts[name + "_coalesced"] += 1
-        flight.waiters += 1
-        try:
-            return copy.deepcopy(await asyncio.shield(flight.task))
-        finally:
-            # Preserve work for other callers, but do not let expired requests
-            # continue occupying DB and inference slots after everyone leaves.
-            flight.waiters -= 1
-            if flight.waiters == 0:
-                self.flights.pop(key)
-                if not flight.task.done():
-                    flight.task.cancel()
+        expires = deadline.get()
+        while True:
+            flight = self.flights.get(key)
+            if flight is None:
+                flight = _Flight(asyncio.create_task(run()), expires)
+                flight.task.add_done_callback(lambda t: not t.cancelled() and t.exception())
+                self.flights[key] = flight
+            else:
+                self.stats.counts[name + "_coalesced"] += 1
+            flight.waiters += 1
+            try:
+                return copy.deepcopy(await asyncio.shield(flight.task))
+            except RequestExpired:
+                # A shared RPC used its first caller's shorter budget. Later
+                # waiters may regroup under their own deadline. Never retry
+                # ordinary model failures or reset the caller's own timer.
+                if flight.expires is None or (expires is not None and expires <= flight.expires):
+                    raise
+                if self.flights.get(key) is flight:
+                    self.flights.pop(key)
+            finally:
+                flight.waiters -= 1
+                if not flight.waiters and self.flights.get(key) is flight:
+                    self.flights.pop(key)
+                    if not flight.task.done():
+                        flight.task.cancel()
 
     async def close(self):
         tasks = [flight.task for flight in self.flights.values()]

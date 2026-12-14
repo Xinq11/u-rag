@@ -6,6 +6,158 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/live": {
+      "get": {
+        "summary": "Live",
+        "operationId": "live_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Live Live Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Insufficient Storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -5452,6 +5604,7 @@
           "split": {
             "$ref": "#/components/schemas/Split",
             "default": {
+              "segmenter": "bigram",
               "parent": 900,
               "child": 210,
               "overlap": 32
@@ -5461,10 +5614,9 @@
             "$ref": "#/components/schemas/Retrieval",
             "default": {
               "recall": 40,
-              "rerank": 6,
+              "rerank": 15,
               "per_doc": 3,
               "top_k": 5,
-              "min_score": 0.35,
               "max_chars": 3500,
               "neighbors": 0
             }
@@ -5804,6 +5956,24 @@
       },
       "Evidence": {
         "properties": {
+          "lexical_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lexical Coverage"
+          },
+          "missing_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Terms"
+          },
           "kb": {
             "type": "string",
             "title": "Kb"
@@ -5878,6 +6048,8 @@
         },
         "type": "object",
         "required": [
+          "lexical_coverage",
+          "missing_terms",
           "kb",
           "document_id",
           "external_id",
@@ -6009,15 +6181,15 @@
               "split": {
                 "child": 210,
                 "overlap": 32,
-                "parent": 900
+                "parent": 900,
+                "segmenter": "bigram"
               },
               "retrieval": {
                 "max_chars": 3500,
-                "min_score": 0.35,
                 "neighbors": 0,
                 "per_doc": 3,
                 "recall": 40,
-                "rerank": 6,
+                "rerank": 15,
                 "top_k": 5
               },
               "retention": {
@@ -6036,6 +6208,15 @@
             "pattern": "^[^\\x00-\\x1f]+$",
             "title": "Model",
             "default": "gte-zh-cls-1ee1866e-v1"
+          },
+          "partition": {
+            "type": "string",
+            "enum": [
+              "flat",
+              "dedicated",
+              "shared"
+            ],
+            "title": "Partition"
           },
           "id": {
             "type": "string",
@@ -6056,6 +6237,18 @@
           "epoch": {
             "type": "integer",
             "title": "Epoch"
+          },
+          "original_bytes": {
+            "type": "integer",
+            "title": "Original Bytes"
+          },
+          "active_chunks": {
+            "type": "integer",
+            "title": "Active Chunks"
+          },
+          "token_count": {
+            "type": "integer",
+            "title": "Token Count"
           },
           "created_at": {
             "type": "string",
@@ -6079,11 +6272,15 @@
         "type": "object",
         "required": [
           "name",
+          "partition",
           "id",
           "tenant",
           "enabled",
           "dims",
           "epoch",
+          "original_bytes",
+          "active_chunks",
+          "token_count",
           "created_at",
           "published_at"
         ],
@@ -6114,15 +6311,15 @@
               "split": {
                 "child": 210,
                 "overlap": 32,
-                "parent": 900
+                "parent": 900,
+                "segmenter": "bigram"
               },
               "retrieval": {
                 "max_chars": 3500,
-                "min_score": 0.35,
                 "neighbors": 0,
                 "per_doc": 3,
                 "recall": 40,
-                "rerank": 6,
+                "rerank": 15,
                 "top_k": 5
               },
               "retention": {
@@ -6330,6 +6527,19 @@
             ],
             "title": "Top K"
           },
+          "min_evidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Evidence"
+          },
           "min_score": {
             "anyOf": [
               {
@@ -6355,6 +6565,33 @@
               }
             ],
             "title": "Max Chars"
+          },
+          "strict_codes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strict Codes"
+          },
+          "required_terms": {
+            "items": {
+              "type": "string",
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f]+$"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Required Terms"
+          },
+          "check_table_rows": {
+            "type": "boolean",
+            "title": "Check Table Rows",
+            "default": false
           },
           "mode": {
             "type": "string",
@@ -6484,7 +6721,7 @@
             "maximum": 100.0,
             "minimum": 1.0,
             "title": "Rerank",
-            "default": 6
+            "default": 15
           },
           "per_doc": {
             "type": "integer",
@@ -6500,12 +6737,31 @@
             "title": "Top K",
             "default": 5
           },
+          "min_evidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Evidence"
+          },
           "min_score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Min Score",
-            "default": 0.35
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score"
           },
           "max_chars": {
             "type": "integer",
@@ -6566,6 +6822,20 @@
       },
       "Section": {
         "properties": {
+          "table": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          },
           "text": {
             "type": "string",
             "title": "Text"
@@ -6734,6 +7004,22 @@
             ],
             "title": "Last Success"
           },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "quarantined_docs": {
+            "type": "integer",
+            "title": "Quarantined Docs"
+          },
           "next_run": {
             "anyOf": [
               {
@@ -6772,6 +7058,8 @@
           "blocked",
           "cursor_value",
           "last_success",
+          "last_sync_at",
+          "quarantined_docs",
           "next_run",
           "last_error",
           "created_at"
@@ -6780,6 +7068,15 @@
       },
       "Split": {
         "properties": {
+          "segmenter": {
+            "type": "string",
+            "enum": [
+              "bigram",
+              "jieba"
+            ],
+            "title": "Segmenter",
+            "default": "bigram"
+          },
           "parent": {
             "type": "integer",
             "maximum": 8192.0,
@@ -6807,6 +7104,11 @@
       },
       "Sync": {
         "properties": {
+          "retry_isolated": {
+            "type": "boolean",
+            "title": "Retry Isolated",
+            "default": false
+          },
           "full": {
             "type": "boolean",
             "title": "Full",

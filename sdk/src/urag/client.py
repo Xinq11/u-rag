@@ -12,14 +12,14 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
-from . import index, parser
+from . import ann, index, parser
 from .cache import Cache, Shared
 from .connectors import Connector
 from .inference import Inference, Model, Remote
 from .jobs import COUNTS, FINISHED, Jobs, add_item, enqueue
 from .runtime import Database, Stats, code, dump, one, rows, uid
 from .search import Search
-from .storage import Blobs, Disk, receive
+from .storage import Blobs, Disk, discard, receive
 from .sync import SyncManager, cancel_tasks
 from .types import (
     Access,
@@ -62,6 +62,7 @@ class RAG:
         root: str | Path | None = None,
         shared: Shared | None = None,
         connectors: dict[str | tuple[str, str], Connector] | None = None,
+        close_connectors: bool = False,
         schedule=None,
         parse=parser.parse,
         split=parser.split,
@@ -73,6 +74,7 @@ class RAG:
         self.db = database or Database(dsn or os.environ["DATABASE_URL"], self.options)
         self.initialize = initialize
         self.blobs = blobs or Disk(self.root / "originals", self.options.min_free_bytes)
+        self.parse_gate = asyncio.Semaphore(self.options.parse_concurrency)
         self.parser, self.splitter = parse, split
         self.stats = Stats(observer)
         self.redis = None
@@ -87,6 +89,7 @@ class RAG:
         self.jobs = Jobs(self)
         self.searcher = Search(self)
         self.syncer = SyncManager(self, connectors, schedule)
+        self.close_connectors = close_connectors
 
     async def __aenter__(self) -> Self:
         try:
@@ -111,13 +114,22 @@ class RAG:
         if self.remote:
             await self.remote.close()
         await self.db.pool.close()
+        if self.close_connectors:
+            self.close_connectors = False
+            for adapter in {id(x): x for x in self.syncer.connectors.values()}.values():
+                close = getattr(adapter, "aclose", None) or getattr(adapter, "close", None)
+                if close:
+                    try:
+                        await close()
+                    except Exception:
+                        self.stats.event("connector_close_failed")
 
     async def kb(self, actor: Identity, kb: str) -> dict:
-        return await self.db.get("SELECT * FROM er_kb WHERE tenant=%s AND id=%s", (actor.manage(), kb))
+        return await self.db.get(ann.KB_VIEW + " WHERE tenant=%s AND id=%s", (actor.manage(), kb))
 
     async def list_kbs(self, actor: Identity, limit: int = 50, offset: int = 0) -> list[dict]:
         return await self.db.read(
-            "SELECT * FROM er_kb WHERE tenant=%s ORDER BY id LIMIT %s OFFSET %s",
+            ann.KB_VIEW + " WHERE tenant=%s ORDER BY id LIMIT %s OFFSET %s",
             (actor.manage(), *page(limit, offset)),
         )
 
@@ -125,19 +137,36 @@ class RAG:
         tenant = actor.manage()
         model = self.inference.resolve(spec.model)
         try:
-            return await self.db.get(
-                """INSERT INTO er_kb(id,tenant,name,acl,config,model,dims)
+            async with self.db.pool.connection() as c:
+                saved = await one(
+                    c,
+                    """INSERT INTO er_kb(id,tenant,name,acl,config,model,dims)
                  VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-                (
-                    uid(),
-                    tenant,
-                    spec.name,
-                    spec.acl,
-                    Jsonb(spec.config.model_dump()),
-                    spec.model,
-                    model.dimension,
-                ),
-            )
+                    (
+                        uid(),
+                        tenant,
+                        spec.name,
+                        spec.acl,
+                        Jsonb(spec.config.model_dump()),
+                        spec.model,
+                        model.dimension,
+                    ),
+                )
+                if not await one(c, ann.PARTITIONED):
+                    saved["partition"] = "flat"
+                elif self.options.partition_on_create is False:
+                    if not await one(c, ann.SHARED):
+                        raise Error("shared_partition_missing", 503)
+                    saved["partition"] = "shared"
+                else:
+                    try:
+                        async with c.transaction():
+                            for statement in ann.provision(saved["id"]):
+                                await c.execute(statement)
+                    except (psycopg.errors.LockNotAvailable, psycopg.errors.QueryCanceled):
+                        raise Error("partition_busy", 503) from None
+                    saved["partition"] = "dedicated"
+                return saved
         except psycopg.errors.UniqueViolation:
             raise Error("duplicate_name", 409) from None
 
@@ -153,7 +182,8 @@ class RAG:
                 return await one(
                     c,
                     """UPDATE er_kb SET name=%s,acl=%s,enabled=%s,config=%s,epoch=epoch+1
-                             WHERE id=%s RETURNING *""",
+                             WHERE id=%s RETURNING *, """
+                    + ann.LAYOUT,
                     (old["name"], old["acl"], old["enabled"], Jsonb(old["config"]), kb),
                 )
             except psycopg.errors.UniqueViolation:
@@ -161,17 +191,37 @@ class RAG:
 
     async def delete_kb(self, actor: Identity, kb: str) -> None:
         tenant = actor.manage()
-        async with self.db.write(kb) as c:
-            # Commit revocation first. The owner can repeat DELETE after an object store outage.
-            await c.execute(
-                """WITH removed AS (
-                  DELETE FROM er_kb WHERE tenant=%s AND id=%s RETURNING id,tenant)
-                INSERT INTO er_purge(kb,tenant) SELECT id,tenant FROM removed""",
+        async with self.db.write(kb, purge=True) as c:
+            # Revocation must commit before any cascade, index DDL or object I/O.
+            added = await one(
+                c,
+                """INSERT INTO er_purge(kb,tenant)
+                SELECT id,tenant FROM er_kb WHERE tenant=%s AND id=%s
+                ON CONFLICT DO NOTHING RETURNING kb""",
                 (tenant, kb),
             )
-            await one(
-                c, "SELECT kb FROM er_purge WHERE tenant=%s AND kb=%s", (tenant, kb), required=True
-            )
+            if added:
+                await c.execute("UPDATE er_kb SET enabled=false,epoch=epoch+1 WHERE id=%s", (kb,))
+                await c.execute(
+                    """UPDATE er_task SET status='cancelled',owner=NULL,
+                    lease_until=NULL,finished_at=clock_timestamp()
+                    WHERE kb=%s AND status IN ('pending','running')""",
+                    (kb,),
+                )
+            else:
+                await one(
+                    c, "SELECT kb FROM er_purge WHERE tenant=%s AND kb=%s", (tenant, kb), required=True
+                )
+        # Each batch is restartable. Avoid making an entire library's FK
+        # cascades fit inside one request or one PostgreSQL statement.
+        for table in ("er_doc", "er_task"):
+            while await self.db.read(
+                f"DELETE FROM {table} WHERE id IN (SELECT id FROM {table} WHERE kb=%s ORDER BY id LIMIT 64) RETURNING id",
+                (kb,),
+            ):
+                pass
+        async with self.db.write(kb, purge=True) as c:
+            await c.execute("DELETE FROM er_kb WHERE tenant=%s AND id=%s", (tenant, kb))
         while keys := await self.db.read("SELECT key FROM er_blob WHERE kb=%s LIMIT 128", (kb,)):
             try:
                 for row in keys:
@@ -181,7 +231,13 @@ class RAG:
             await self.db.read(
                 "DELETE FROM er_blob WHERE key=ANY(%s) RETURNING key", ([r["key"] for r in keys],)
             )
-        await self.db.read("DELETE FROM er_purge WHERE kb=%s RETURNING kb", (kb,))
+        try:
+            await discard(self, kb)
+        except OSError:
+            raise Error("storage_failure", 507) from None
+        async with self.db.pool.connection() as c:
+            await ann.cleanup(c, kb)
+            await c.execute("DELETE FROM er_purge WHERE kb=%s", (kb,))
 
     async def import_texts(
         self, actor: Identity, kb: str, documents: list[Text], key: str | None = None
@@ -208,7 +264,13 @@ class RAG:
             raise Error("request_too_large", 413)
         async with receive(self, kb, entries, push=True) as c:
             task, new = await enqueue(
-                c, self.options, kb, "push", {}, key=key, identity=[d for d, _ in entries]
+                c,
+                self.options,
+                kb,
+                "push",
+                {},
+                key=key,
+                identity=[{**d, "blob": kb + "/" + d["digest"]} for d, _ in entries],
             )
             if new:
                 for item, _ in entries:
@@ -225,18 +287,21 @@ class RAG:
         await self.kb(actor, kb)
         async with self.db.write(kb) as c:
             request = access.model_dump(mode="json")
-            task, new = await enqueue(c, self.options, kb, "push", {}, key=key, identity=request)
+            doc = await one(
+                c,
+                """SELECT d.id,d.active,d.task,d.version,i.payload,e.version AS published,
+                   e.blob,e.title,e.link,e.format,e.metadata,e.digest FROM er_doc d
+                   LEFT JOIN er_item i ON i.task=d.task AND i.external_id=d.external_id
+                   LEFT JOIN er_edition e ON e.id=d.active
+                   WHERE d.kb=%s AND d.source='' AND d.external_id=%s AND NOT d.deleted""",
+                (kb, access.external_id),
+                required=True,
+            )
+            inline = doc["published"] == doc["version"]
+            task, new = await enqueue(
+                c, self.options, kb, "push", {}, key=key, identity=request, inline=inline
+            )
             if new:
-                doc = await one(
-                    c,
-                    """SELECT d.id,d.task,d.version,i.payload,e.version AS published,
-                       e.blob,e.title,e.link,e.format,e.metadata,e.digest FROM er_doc d
-                       LEFT JOIN er_item i ON i.task=d.task AND i.external_id=d.external_id
-                       LEFT JOIN er_edition e ON e.id=d.active
-                       WHERE d.kb=%s AND d.source='' AND d.external_id=%s AND NOT d.deleted""",
-                    (kb, access.external_id),
-                    required=True,
-                )
                 # A permission change may supersede a still-pending content update.
                 payload = doc["payload"]
                 if not payload:
@@ -248,6 +313,14 @@ class RAG:
                 payload.update(request)
                 state = await index.accept(c, kb, "", task, payload)
                 await add_item(c, task, access.external_id, payload, state)
+                if inline:
+                    if state == "pending":
+                        await index.publish_access(c, kb, doc, task, payload)
+                    await c.execute(
+                        """UPDATE er_task SET status='succeeded',started_at=clock_timestamp(),
+                                   finished_at=clock_timestamp() WHERE id=%s""",
+                        (task,),
+                    )
         self.jobs.wake.set()
         return task
 
@@ -387,13 +460,16 @@ class RAG:
     async def sources(self, actor: Identity, kb: str, limit: int = 50, offset: int = 0) -> list[dict]:
         await self.kb(actor, kb)
         return await self.db.read(
-            "SELECT * FROM er_source WHERE kb=%s ORDER BY id LIMIT %s OFFSET %s",
+            "SELECT s.*,(SELECT count(*) FROM er_doc d WHERE d.source=s.id AND d.failed_change IS NOT NULL AND NOT d.deleted) AS quarantined_docs FROM er_source s WHERE kb=%s ORDER BY id LIMIT %s OFFSET %s",
             (kb, *page(limit, offset)),
         )
 
     async def source(self, actor: Identity, kb: str, source: str) -> dict:
         await self.kb(actor, kb)
-        return await self.db.get("SELECT * FROM er_source WHERE kb=%s AND id=%s", (kb, source))
+        return await self.db.get(
+            "SELECT s.*,(SELECT count(*) FROM er_doc d WHERE d.source=s.id AND d.failed_change IS NOT NULL AND NOT d.deleted) AS quarantined_docs FROM er_source s WHERE kb=%s AND id=%s",
+            (kb, source),
+        )
 
     async def test_source(self, actor: Identity, kb: str, source: str) -> dict:
         rec = await self.source(actor, kb, source)
@@ -409,13 +485,13 @@ class RAG:
         await self.source(actor, kb, source)
         async with self.db.write(kb) as c:
             await cancel_tasks(c, "source=%s", (source,))
-            await c.execute("DELETE FROM er_source WHERE kb=%s AND id=%s", (kb, source))
             await c.execute(
                 """UPDATE er_edition SET retired_at=now() WHERE id IN
                                (SELECT active FROM er_doc WHERE source=%s)""",
                 (source,),
             )
             await c.execute("UPDATE er_doc SET deleted=true,active=NULL WHERE source=%s", (source,))
+            await c.execute("DELETE FROM er_source WHERE kb=%s AND id=%s", (kb, source))
             await index.bump(c, kb)
 
     async def sync(
@@ -446,7 +522,7 @@ class RAG:
         kb = prev["kb"]
         opts = (await self.db.get("SELECT options FROM er_task WHERE id=%s", (task,)))["options"]
         if prev["kind"] == "sync":
-            return await self.sync(actor, kb, prev["source"], Sync(**opts))
+            return await self.sync(actor, kb, prev["source"], Sync(**{**opts, "retry_isolated": True}))
         if prev["kind"] == "rebuild":
             return await self.rebuild(
                 actor, kb, Rebuild(split=opts["config"]["split"], model=opts["model"])
@@ -506,6 +582,14 @@ class RAG:
         policy = info["config"]["retention"]
         result = {}
         async with self.db.write(kb) as c:
+            # A writer may commit its stage after cancellation or a process may die
+            # before publication. Never collect a stage covered by a recoverable task.
+            await c.execute(
+                """UPDATE er_edition e SET retired_at=now() FROM er_doc d
+                WHERE d.kb=%s AND d.id=e.doc AND e.published_at IS NULL AND e.retired_at IS NULL
+                AND NOT EXISTS(SELECT FROM er_task t WHERE t.id=e.build AND t.status IN ('pending','running'))""",
+                (kb,),
+            )
             # Active pointers always win over age. Staged rebuilds have no retired_at.
             result["tasks"] = (
                 await c.execute(
@@ -519,6 +603,8 @@ class RAG:
                 await c.execute(
                     """DELETE FROM er_parent p USING er_edition e,er_doc d
                   WHERE p.edition=e.id AND d.id=e.doc AND d.kb=%s AND d.active IS DISTINCT FROM e.id
+                  AND NOT EXISTS(SELECT FROM er_edition live WHERE live.doc=d.id
+                    AND live.physical=e.id AND live.retired_at IS NULL)
                   AND e.retired_at<now()-interval '1 day'*%s""",
                     (kb, policy["index_days"]),
                 )
@@ -527,6 +613,8 @@ class RAG:
                 await c.execute(
                     """DELETE FROM er_edition e USING er_doc d
                   WHERE e.doc=d.id AND d.kb=%s AND d.active IS DISTINCT FROM e.id
+                  AND NOT EXISTS(SELECT FROM er_edition live WHERE live.doc=d.id
+                    AND live.physical=e.id AND live.retired_at IS NULL)
                   AND e.retired_at<now()-interval '1 day'*%s""",
                     (kb, policy["history_days"]),
                 )
@@ -536,21 +624,20 @@ class RAG:
                   AND u.started_at<now()-greatest(interval '1 hour'*%s,interval '1 second'*%s)""",
                 (kb, self.options.tmp_hours, self.options.request_seconds * 2),
             )
-            candidates = await rows(
-                c,
-                """SELECT b.key FROM er_blob b WHERE kb=%s
+            await c.execute(
+                """WITH removed AS (DELETE FROM er_blob b WHERE kb=%s
                  AND NOT EXISTS(SELECT FROM er_upload u WHERE u.key=b.key)
                  AND created_at<now()-greatest(interval '1 day'*%s,interval '1 second'*%s)
                  AND NOT EXISTS (SELECT FROM er_edition e JOIN er_doc d ON d.id=e.doc
                       WHERE e.blob=b.key AND (e.retired_at IS NULL OR d.active=e.id))
                  AND NOT EXISTS (SELECT FROM er_item i JOIN er_task t ON i.task=t.id
-                       WHERE i.payload->>'blob'=b.key AND t.status<>'succeeded')""",
+                       WHERE i.payload->>'blob'=b.key AND t.status<>'succeeded')
+                 RETURNING key,kb) INSERT INTO er_discard(key,kb) SELECT key,kb FROM removed""",
                 (kb, policy["original_days"], self.options.request_seconds * 2),
             )
-            result["originals"] = 0
-            for row in candidates:
-                await self.blobs.delete(row["key"])
-                await c.execute("DELETE FROM er_blob WHERE key=%s", (row["key"],))
-                result["originals"] += 1
+        try:
+            result["originals"] = await discard(self, kb)
+        except OSError:
+            raise Error("storage_failure", 507) from None
         result["temporary"] = await self.blobs.clean(self.options.tmp_hours * 3600)
         return result

@@ -16,7 +16,8 @@ class Shortlist(unittest.TestCase):
         for backend in (BGE, BGE_INT8):
             model.reranker = backend
             self.assertEqual(shortlist(hits, first, first, model, 0.35), hits[:2] + hits[3:5])
-            self.assertEqual(shortlist(hits, first, first, model, 0.1), hits)
+            self.assertEqual(shortlist(hits, first, first, model, 0.05), hits)
+            self.assertEqual(shortlist(hits, first, first, model, 0.1), hits[:2] + hits[3:5])
             for sparse, dense in [(first, second), (first, []), ([], first), (second, second)]:
                 self.assertEqual(shortlist(hits, sparse, dense, model, 0.35), hits)
         hits[0].score = 0.49
@@ -41,6 +42,7 @@ class Adaptive(Case):
         self.sdk.searcher.keyword = self.sdk.searcher.dense = candidates
 
     async def test_policy_and_backend_separate_caches(self):
+        self.assertFalse(self.sdk.options.adaptive_rerank)
         await self.search("资料")
         self.assertEqual(len(self.fake.seen), 6)
         self.sdk.options.adaptive_rerank = True
@@ -55,8 +57,8 @@ class Adaptive(Case):
         await self.search("资料")
         self.assertEqual(self.sdk.stats.counts["result_hit"], 1)
         await self.search("资料", min_score=0)
-        self.assertEqual(len(self.fake.seen), 14)
-        self.assertEqual(self.sdk.stats.counts["pair_hit"], 2)
+        self.assertEqual(len(self.fake.seen), 12)
+        self.assertEqual(self.sdk.stats.counts["pair_hit"], 4)
 
     async def test_no_shortcut_on_hybrid_or_failure(self):
         self.sdk.options.adaptive_rerank = True
@@ -71,6 +73,7 @@ class Adaptive(Case):
     async def test_uncertain_batch_is_rescored_in_full_and_not_mixed(self):
         self.fake.reranker = BGE_INT8
         self.sdk.options.adaptive_rerank = True
+        self.sdk.options.pair_cache = False
         batches = []
 
         async def rank(query, texts):
@@ -80,7 +83,7 @@ class Adaptive(Case):
             return [0.10] * 5 + [0.93]
 
         self.fake.rerank = rank
-        result = await self.search()
+        result = await self.search(min_score=0.35)
         self.assertEqual(batches, [2, 6])
         self.assertEqual([x["score"] for x in result["evidence"]], [0.93])
         self.assertEqual(self.sdk.stats.counts["rerank_expanded"], 1)
@@ -90,6 +93,7 @@ class Adaptive(Case):
     async def test_revocation_before_expansion_is_checked_again(self):
         self.fake.reranker = BGE_INT8
         self.sdk.options.adaptive_rerank = True
+        self.sdk.options.pair_cache = False
         batches = []
 
         async def rank(query, texts):

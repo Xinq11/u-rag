@@ -6,8 +6,9 @@ from collections import defaultdict
 
 from urag import RAG
 from urag.runtime import uid
-from urag.types import Identity, Knowledge, Options, Query
+from urag.types import Config, Identity, Knowledge, Options, Query, Retrieval, Split
 
+from . import scenarios
 from .corpus import CASES, CHALLENGE, corpus
 
 
@@ -17,7 +18,10 @@ def evaluate(hits, gold, k):
     found = set()
     for i, x in enumerate(hits, 1):
         key = x["external_id"]
-        if key not in found and key in gold and gold[key] in x["text"]:
+        terms = gold.get(key, ())
+        if isinstance(terms, str):
+            terms = (terms,)
+        if key not in found and terms and all(term in x["text"] for term in terms):
             found.add(key)
             ranks.append(i)
 
@@ -51,14 +55,32 @@ async def main(args):
         vector_reuse=False,
     )
     async with RAG(options=opts) as sdk:
-        kb = (await sdk.create(a, Knowledge(name="quality", acl=["*"])))["id"]
+        kb = (
+            await sdk.create(
+                a,
+                Knowledge(
+                    name="quality",
+                    acl=["*"],
+                    config=Config(
+                        split=Split(segmenter=args.segmenter),
+                        retrieval=Retrieval(neighbors=args.neighbors, rerank=args.rerank),
+                    ),
+                ),
+            )
+        )["id"]
         try:
-            task = await sdk.import_texts(a, kb, corpus(16))
+            task = await sdk.import_texts(
+                a, kb, scenarios.documents() if args.scenarios else corpus(16)
+            )
             state = await sdk.wait(a, task, 600)
             assert state["status"] == "succeeded", state
-            cases = CHALLENGE if args.challenge else CASES
+            cases = scenarios.QUESTIONS if args.scenarios else CHALLENGE if args.challenge else CASES
             out = {
-                "set": "challenge" if args.challenge else "standard",
+                "set": "scenarios" if args.scenarios else "challenge" if args.challenge else "standard",
+                "neighbors": args.neighbors,
+                "segmenter": args.segmenter,
+                "rerank": args.rerank,
+                "models": (await sdk.health())["models"],
                 "k": args.k,
                 "min_score": args.threshold,
                 "results": {},
@@ -94,7 +116,12 @@ async def main(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--challenge", action="store_true")
+    selection = p.add_mutually_exclusive_group()
+    selection.add_argument("--challenge", action="store_true")
+    selection.add_argument("--scenarios", action="store_true")
+    p.add_argument("--segmenter", choices=["jieba", "bigram"], default="bigram")
+    p.add_argument("--neighbors", type=int, default=0)
+    p.add_argument("--rerank", type=int, default=Retrieval().rerank)
     p.add_argument("--k", type=int, default=3)
     p.add_argument("--threshold", type=float, default=0.35)
     p.add_argument("--sweep", type=float, nargs="+", default=[], help="Additional cutoffs to compare")

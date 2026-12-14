@@ -5,7 +5,10 @@ from tarfile import open as open_tar
 from zipfile import ZipFile
 
 PACKAGES = {
-    "u_rag": ("urag", {"client.py", "schema.sql", "py.typed", "inference.py"}),
+    "u_rag": (
+        "urag",
+        {"client.py", "ann.py", "otel.py", "schema.sql", "hnsw.sql", "py.typed", "inference.py"},
+    ),
     "u_rag_models": ("urag_models", {"models.json", "weights.py", "local.py", "sidecar.py", "int8.py"}),
     "u_rag_server": ("urag_server", {"api.py"}),
 }

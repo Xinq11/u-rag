@@ -21,6 +21,8 @@ class Page:
 
 
 class Connector(Protocol):
+    """Raise DocumentError only for permanent file faults. Owned adapters may define async aclose/close."""
+
     async def test(self, spec: Source) -> None: ...
     async def page(
         self, spec: Source, since: str | None, token: str | None, external_id: str | None

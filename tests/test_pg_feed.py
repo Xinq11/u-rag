@@ -10,6 +10,7 @@ class FeedIntegration(Case):
     async def test_scoped_sql_connector(self):
         sdk = self.sdk
         sdk.syncer.connectors[(ADMIN.tenant, "database")] = PostgresFeed(self.dsn, page_size=1)
+        self.addAsyncCleanup(sdk.syncer.connectors[(ADMIN.tenant, "database")].close)
         spec = Source(name="source", connector="database", scope="rule-")
         other = (await sdk.create(OTHER, Knowledge(name="outside", acl=["*"])))["id"]
         with self.assertRaisesRegex(Error, "unknown_connector"):

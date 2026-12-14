@@ -100,12 +100,13 @@ class Restart(Case):
         self.assertEqual(self.sdk.stats.counts["dense_exact"], 2)
         self.sdk.options.exact_max_chunks = 0
         self.assertEqual(await self.search(), exact)
-        self.assertEqual(self.sdk.stats.counts["dense_ann"], 1)
-        self.assertEqual(self.sdk.stats.counts["exact_fallback"], 1)
+        self.assertEqual(self.sdk.stats.counts["dense_ann"], 0)
+        self.assertEqual(self.sdk.stats.counts["ann_unavailable"], 1)
+        self.assertEqual(self.sdk.stats.counts["exact_fallback"], 0)
         await self.push(self.doc("b", text="星河差旅补充"))
         self.sdk.options.exact_max_chunks = 1
         self.assertEqual(len((await self.search())["evidence"]), 2)
-        self.assertEqual(self.sdk.stats.counts["dense_ann"], 2)
+        self.assertEqual(self.sdk.stats.counts["ann_unavailable"], 2)
         self.sdk.options.exact_max_chunks = None
         self.assertEqual(len((await self.search())["evidence"]), 2)
-        self.assertEqual(self.sdk.stats.counts["dense_exact"], 3)
+        self.assertEqual(self.sdk.stats.counts["dense_exact"], 5)

@@ -17,7 +17,7 @@ COPY sdk/ sdk/
 COPY server/ server/
 COPY deploy/requirements-test.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install './sdk[redis]' ./server -r requirements-test.txt && pip check && mkdir /data && chown 10001 /data
+    pip install './sdk[redis,chinese,otel]' ./server -r requirements-test.txt && pip check && mkdir /data && chown 10001 /data
 WORKDIR /work
 USER 10001
 CMD ["python","-m","unittest","discover","-v"]

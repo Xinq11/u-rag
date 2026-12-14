@@ -107,6 +107,25 @@ class Spreadsheet(Case):
         self.assertIn("线路", item["text"])
         self.assertIn("十八元", item["text"])
 
+    async def test_vertical_merge_stops_at_declared_boundary_and_skips_blank_rows(self):
+        from openpyxl import Workbook
+
+        buf = io.BytesIO()
+        book = Workbook()
+        sheet = book.active
+        for row in [["类别", "单位"], ["饮料", "杯"], [], [None, "瓶"], [None, "袋"]]:
+            sheet.append(row)
+        sheet.merge_cells("A2:A4")
+        book.save(buf)
+        rows = await parse(buf.getvalue(), "xlsx", Options())
+        self.assertEqual(
+            [(r.row, r.text) for r in rows], [(2, "饮料 | 杯"), (4, "饮料 | 瓶"), (5, " | 袋")]
+        )
+
+        parent = split(rows, Split(), Options())[0]
+        self.assertIn("饮料 | 瓶", parent.body)
+        self.assertIn("单位：瓶", parent.children[1][1])
+
     async def test_single_nonempty_row_is_not_lost(self):
         from openpyxl import Workbook
 

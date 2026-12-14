@@ -20,5 +20,6 @@ PY
 COPY README.md Apache-2.0.txt ./
 COPY src/ src/
 RUN pip install --no-build-isolation --no-index '.[inference,http]' && pip check
+RUN mkdir -p /opt/urag-cache && chown 10001 /opt/urag-cache
 USER 10001
 CMD ["uvicorn","urag_models.sidecar:app","--host","0.0.0.0","--port","8001","--no-access-log"]

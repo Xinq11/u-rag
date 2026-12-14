@@ -6,3 +6,4 @@ services:
     gpus: all
     environment:
       DEVICE: cuda
+      RERANK_BATCH: ${RERANK_BATCH:-16}

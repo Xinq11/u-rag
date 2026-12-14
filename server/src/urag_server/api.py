@@ -1,7 +1,7 @@
 """Only HTTP transport and authentication live here."""
 
 import asyncio
-import hmac
+import hashlib
 import json
 import logging
 import os
@@ -9,6 +9,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from logging.handlers import TimedRotatingFileHandler
+from pathlib import Path
 from typing import Annotated, Literal
 
 import psycopg
@@ -23,7 +24,7 @@ from starlette.exceptions import HTTPException
 
 from urag import RAG
 from urag.runtime import request_id as trace_id
-from urag.runtime import uid
+from urag.runtime import time_budget, uid
 from urag.types import (
     Access,
     Document,
@@ -60,11 +61,15 @@ class Health(Ready):
 
 
 class KBView(Knowledge):
+    partition: Literal["flat", "dedicated", "shared"]
     id: str
     tenant: str
     enabled: bool
     dims: int
     epoch: int
+    original_bytes: int
+    active_chunks: int
+    token_count: int
     created_at: datetime
     published_at: datetime | None
 
@@ -81,6 +86,8 @@ class SourceView(BaseModel):
     blocked: bool
     cursor_value: str | None
     last_success: datetime | None
+    last_sync_at: datetime | None
+    quarantined_docs: int
     next_run: datetime | None
     last_error: str | None
     created_at: datetime
@@ -162,6 +169,8 @@ class TaskView(TaskSummary):
 
 
 class Evidence(BaseModel):
+    lexical_coverage: float | None
+    missing_terms: list[str]
     kb: str
     document_id: str
     external_id: str
@@ -200,9 +209,9 @@ async def identity(
         if isinstance(who, Identity):
             return who
     else:
-        for key, who in request.app.state.identities.items():
-            if hmac.compare_digest(key.encode(), auth.credentials.encode()):
-                return who
+        who = request.app.state.identities.get(hashlib.sha256(auth.credentials.encode()).digest())
+        if who is not None:
+            return who
     raise Error("unauthorized", 401)
 
 
@@ -218,6 +227,7 @@ class Limits:
         self.app = app
         self.opts = options
         self.gate = asyncio.Semaphore(options.http_concurrency)
+        self.probes = asyncio.Semaphore(min(4, options.http_concurrency))
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -250,10 +260,22 @@ class Limits:
             length = dict(scope["headers"]).get(b"content-length", b"0")
             if not length.isdigit() or len(length) > 12 or int(length) > self.opts.max_request:
                 return await failure("request_too_large", 413)(scope, receive, respond)
-            if self.gate.locked():
+            if scope["path"] == "/live" and scope["method"] == "GET":
+                return await self.app(scope, read, respond)
+            gate = self.probes if scope["path"] == "/health" and scope["method"] == "GET" else self.gate
+            wait = min(self.opts.http_queue_seconds, self.opts.request_seconds / 2)
+            if gate.locked() and (not wait or gate is self.probes):
                 return await failure("busy", 429)(scope, receive, respond)
-            async with asyncio.timeout(self.opts.request_seconds), self.gate:
-                await self.app(scope, read, respond)
+            try:
+                async with asyncio.timeout(wait or None):
+                    await gate.acquire()
+            except TimeoutError:
+                return await failure("busy", 429)(scope, receive, respond)
+            try:
+                async with time_budget(self.opts.request_seconds - (time.perf_counter() - started)):
+                    await self.app(scope, read, respond)
+            finally:
+                gate.release()
         except Exception as exc:
             if status is not None:
                 raise
@@ -291,7 +313,7 @@ def create_app(sdk=None, *, identities=None, authenticate=None, connectors=None)
             return
         logger = logging.getLogger("urag")
         logger.setLevel(logging.INFO)
-        service = RAG(options=options, connectors=connectors)
+        service = RAG(options=options, connectors=connectors, close_connectors=True)
         handler: logging.Handler
         if options.log_file:
             service.root.mkdir(exist_ok=True, parents=True)
@@ -322,8 +344,15 @@ def create_app(sdk=None, *, identities=None, authenticate=None, connectors=None)
     app.add_middleware(Limits, options=options)
     app.state.sdk = sdk
     app.state.authenticate = authenticate
-    values = identities if identities is not None else json.loads(os.getenv("RAG_IDENTITIES", "{}"))
-    app.state.identities = {k: Identity.model_validate(v) for k, v in values.items() if k}
+    values = identities
+    if values is None:
+        filename = os.getenv("RAG_IDENTITIES_FILE")
+        values = json.loads(
+            Path(filename).read_text() if filename else os.getenv("RAG_IDENTITIES", "{}")
+        )
+    app.state.identities = {
+        hashlib.sha256(k.encode()).digest(): Identity.model_validate(v) for k, v in values.items() if k
+    }
 
     @app.exception_handler(HTTPException)
     async def bad_http(request, exc):
@@ -346,6 +375,10 @@ def create_app(sdk=None, *, identities=None, authenticate=None, connectors=None)
         ):
             return failure("invalid_page", 400)
         return failure("invalid_request", 422)
+
+    @app.get("/live")
+    async def live() -> dict[str, bool]:
+        return {"alive": True}
 
     @app.get("/health", response_model=Health, responses={503: {"model": Health}})
     async def health():

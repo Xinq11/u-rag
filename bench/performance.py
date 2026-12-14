@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 from urag import RAG
 from urag.runtime import uid
-from urag.types import Identity, Knowledge, Options, Query, Source, Text
+from urag.types import Config, Identity, Knowledge, Options, Query, Retrieval, Source, Text
 
 from .corpus import CASES, corpus
 
@@ -39,9 +39,11 @@ async def run(args):
         pair_cache=not args.no_pairs,
         exact_max_chunks=args.exact_max_chunks,
         scheduler=False,
+        search_concurrency=args.search_concurrency,
+        adaptive_rerank=args.adaptive,
         ingest_parallel=args.ingest_parallel,
-        request_seconds=90,
-        model_seconds=60,
+        request_seconds=args.request_seconds,
+        model_seconds=args.model_seconds,
         tick=0.05,
     )
     async with RAG(options=opts) as sdk:
@@ -51,7 +53,16 @@ async def run(args):
         out["db"] = await sdk.db.get("""SELECT current_setting('server_version') AS postgres, extversion
                                   FROM pg_extension WHERE extname='vector'""")
         for n in args.sizes:
-            kb = (await sdk.create(actor, Knowledge(name=f"size-{n}", acl=["*"])))["id"]
+            kb = (
+                await sdk.create(
+                    actor,
+                    Knowledge(
+                        name=f"size-{n}",
+                        acl=["*"],
+                        config=Config(retrieval=Retrieval(rerank=args.rerank)),
+                    ),
+                )
+            )["id"]
             try:
                 start = time.perf_counter()
                 docs = corpus(n)
@@ -107,11 +118,18 @@ async def run(args):
                         gate = asyncio.Semaphore(parallel)
                         ms: list[float] = []
                         matches: list[bool] = []
+                        degraded: Counter[str] = Counter()
                         counts = Counter(sdk.stats.counts)
                         stages = Counter(sdk.stats.ms)
 
                         async def request(
-                            i, gate=gate, queries=queries, phase=phase, ms=ms, matches=matches
+                            i,
+                            gate=gate,
+                            queries=queries,
+                            phase=phase,
+                            ms=ms,
+                            matches=matches,
+                            degraded=degraded,
                         ):
                             async with gate:
                                 q = queries[i % len(queries)]
@@ -120,7 +138,10 @@ async def run(args):
                                 t = time.perf_counter()
                                 result = await sdk.search(actor, q)
                                 ms.append((time.perf_counter() - t) * 1000)
-                                assert result["status"] != "degraded", result["reasons"]
+                                if result["status"] == "degraded":
+                                    if not args.record_degraded:
+                                        raise AssertionError(result["reasons"])
+                                    degraded[",".join(result["reasons"]) or "unknown"] += 1
                                 gold = CASES[i % len(queries)][2]
                                 evidence = result["evidence"]
                                 matches.append(
@@ -158,6 +179,7 @@ async def run(args):
                                 latency_ms=percentiles(ms),
                                 qps=round(len(ms) / elapsed, 2),
                                 gold_matches=sum(matches),
+                                degraded_by_reason=degraded,
                                 counts=delta,
                                 stage_ms=means,
                                 cache_hits={
@@ -181,13 +203,25 @@ if __name__ == "__main__":
     p.add_argument(
         "--progress", action="store_true", help="Write a JSON line per completed phase to stderr"
     )
+    p.add_argument(
+        "--record-degraded",
+        action="store_true",
+        help="Count degraded requests in latency and quality totals instead of aborting",
+    )
     p.add_argument("--sizes", type=int, nargs="+", default=[16, 128])
     p.add_argument("--parallel", type=int, nargs="+", default=[1, 4])
+    p.add_argument("--request-seconds", type=float, default=Options().request_seconds)
+    p.add_argument("--search-concurrency", type=int, default=Options().search_concurrency)
+    p.add_argument("--model-seconds", type=float, default=Options().model_seconds)
+    p.add_argument("--rerank", type=int, default=Retrieval().rerank)
     p.add_argument("--requests", type=int, default=30)
     p.add_argument("--unique", type=int, default=4)
     p.add_argument("--cache", choices=["off", "vector", "score", "result", "all"], default="off")
     p.add_argument("--ingest-parallel", type=int, default=8)
     p.add_argument("--exact-max-chunks", type=int, help="Opt into size-based HNSW (0 to force ANN)")
+    p.add_argument(
+        "--adaptive", action=argparse.BooleanOptionalAction, default=Options().adaptive_rerank
+    )
     p.add_argument("--no-pairs", action="store_true", help="Disable reuse of individual BGE scores")
     p.add_argument(
         "--phases", nargs="+", choices=["cold", "hot", "load"], default=["cold", "hot", "load"]

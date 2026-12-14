@@ -5,8 +5,9 @@ The server binds one DSN to one tenant. Source options cannot select SQL or cred
 
 import json
 
-import psycopg
+from psycopg import AsyncConnection
 from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 
 from urag.connectors import Page
 from urag.types import Change
@@ -16,17 +17,24 @@ class PostgresFeed:
     def __init__(self, dsn, page_size=50):
         if page_size < 1:
             raise ValueError("page_size must be positive")
-        self.dsn = dsn
+        self.pool: AsyncConnectionPool[AsyncConnection[dict]] = AsyncConnectionPool(
+            dsn, min_size=0, max_size=4, open=False, kwargs={"row_factory": dict_row}
+        )
         self.size = page_size
 
+    async def close(self):
+        await self.pool.close()
+
     async def test(self, spec):
-        async with await psycopg.AsyncConnection.connect(self.dsn) as c:
+        await self.pool.open()
+        async with self.pool.connection() as c:
             await c.execute(
                 "SELECT revision,external_id,title,body,grants,deleted,changed_at FROM kb_feed LIMIT 0"
             )
 
     async def page(self, spec, since, token, external_id):
-        async with await psycopg.AsyncConnection.connect(self.dsn, row_factory=dict_row) as c:
+        await self.pool.open()
+        async with self.pool.connection() as c:
             if token is None:
                 last = ""
                 result = await c.execute("SELECT coalesce(max(revision),0) AS n FROM kb_feed")
@@ -54,7 +62,8 @@ class PostgresFeed:
         return Page(changes, more, str(upper), authoritative=since is None and external_id is None)
 
     async def read(self, spec, change):
-        async with await psycopg.AsyncConnection.connect(self.dsn) as c:
+        await self.pool.open()
+        async with self.pool.connection() as c:
             cursor = await c.execute(
                 "SELECT body FROM kb_feed WHERE revision=%s AND external_id=%s",
                 (change.version, change.external_id),
@@ -62,4 +71,4 @@ class PostgresFeed:
             row = await cursor.fetchone()
             if row is None:
                 raise RuntimeError("revision_unavailable")
-            return row[0].encode()
+            return row["body"].encode()
